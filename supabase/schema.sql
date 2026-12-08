@@ -120,3 +120,8 @@ alter table inspections   enable row level security;
 alter table lots          enable row level security;
 alter table lot_movements enable row level security;
 alter table onchain_txs   enable row level security;
+
+-- Permisos para el servidor de la app y recarga del catálogo de la API de Supabase.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+notify pgrst, 'reload schema';
