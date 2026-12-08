@@ -17,6 +17,7 @@ import {
   type ReactNode,
 } from "react";
 import { NETWORK_PASSPHRASE } from "@/lib/stellar";
+import { api } from "@/lib/api";
 
 export type Role = "buyer" | "supplier" | "arbiter";
 
@@ -37,11 +38,19 @@ type WalletState = {
   error: string | null;
   connect: () => Promise<void>;
   disconnect: () => void;
-  saveProfile: (p: Profile) => void;
+  saveProfile: (p: Profile) => Promise<void>;
   sign: (xdr: string) => Promise<string>;
 };
 
 const Ctx = createContext<WalletState | null>(null);
+
+async function syncCompany(wallet: string, p: Profile, strict = false) {
+  try {
+    await api("/api/companies", { body: { wallet, name: p.company, role: p.role } });
+  } catch (e) {
+    if (strict) throw e;
+  }
+}
 const PROFILE_KEY = (a: string) => `sn.profile.${a}`;
 
 export function WalletProvider({ children }: { children: ReactNode }) {
@@ -54,7 +63,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const loadProfile = (a: string) => {
     const raw = localStorage.getItem(PROFILE_KEY(a));
-    setProfile(raw ? (JSON.parse(raw) as Profile) : null);
+    const p = raw ? (JSON.parse(raw) as Profile) : null;
+    setProfile(p);
+    if (p) syncCompany(a, p); // asegura que la empresa exista en la base de datos
   };
 
   const refreshNetwork = useCallback(async () => {
@@ -111,10 +122,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setProfile(null);
   };
 
-  const saveProfile = (p: Profile) => {
+  const saveProfile = async (p: Profile) => {
     if (!address) return;
-    localStorage.setItem(PROFILE_KEY(address), JSON.stringify(p));
-    setProfile(p);
+    setError(null);
+    try {
+      await syncCompany(address, p, true);
+      localStorage.setItem(PROFILE_KEY(address), JSON.stringify(p));
+      setProfile(p);
+    } catch (e) {
+      setError((e as Error).message);
+    }
   };
 
   const sign = async (xdr: string) => {

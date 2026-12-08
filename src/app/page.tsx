@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { ProfileForm } from "@/components/ProfileForm";
 import { WalletPanel } from "@/components/WalletPanel";
 import { useWallet } from "@/components/WalletProvider";
 
 export default function Home() {
-  const { address, connect, connecting, error, hasFreighter } = useWallet();
+  const { address, connect, connecting, error, hasFreighter, profile } = useWallet();
 
   if (!address) {
     return (
@@ -63,6 +64,28 @@ export default function Home() {
         <ProfileForm />
         <WalletPanel />
       </div>
+      {profile && (
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
+          {profile.role !== "arbiter" && (
+            <Link href="/solicitudes" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 hover:border-emerald-400">
+              <p className="font-semibold text-emerald-900">
+                {profile.role === "buyer" ? "Mis solicitudes →" : "Solicitudes abiertas →"}
+              </p>
+              <p className="mt-1 text-sm text-emerald-800">
+                {profile.role === "buyer"
+                  ? "Publicá lo que necesitás comprar y compará ofertas."
+                  : "Encontrá empresas que buscan proveedor y ofertá."}
+              </p>
+            </Link>
+          )}
+          <Link href="/acuerdos" className="rounded-2xl border border-slate-200 bg-white p-5 hover:border-emerald-400">
+            <p className="font-semibold text-slate-900">Acuerdos →</p>
+            <p className="mt-1 text-sm text-slate-600">
+              Operaciones formalizadas, escrow, inspección y pagos.
+            </p>
+          </Link>
+        </div>
+      )}
     </main>
   );
 }

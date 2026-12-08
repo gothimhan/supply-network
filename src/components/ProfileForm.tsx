@@ -4,7 +4,8 @@ import { useState } from "react";
 import { ROLE_LABEL, useWallet, type Role } from "./WalletProvider";
 
 export function ProfileForm() {
-  const { profile, saveProfile } = useWallet();
+  const { profile, saveProfile, error } = useWallet();
+  const [saving, setSaving] = useState(false);
   const [role, setRole] = useState<Role>(profile?.role ?? "buyer");
   const [company, setCompany] = useState(profile?.company ?? "");
 
@@ -16,9 +17,12 @@ export function ProfileForm() {
       </p>
       <form
         className="mt-4 space-y-4"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          if (company.trim()) saveProfile({ role, company: company.trim() });
+          if (!company.trim()) return;
+          setSaving(true);
+          await saveProfile({ role, company: company.trim() });
+          setSaving(false);
         }}
       >
         <div className="grid grid-cols-3 gap-2">
@@ -45,11 +49,14 @@ export function ProfileForm() {
         />
         <button
           type="submit"
-          disabled={!company.trim()}
+          disabled={!company.trim() || saving}
           className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
         >
-          {profile ? "Actualizar" : "Guardar"}
+          {saving ? "Guardando…" : profile ? "Actualizar" : "Guardar"}
         </button>
+        {error && (
+          <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>
+        )}
       </form>
     </section>
   );
