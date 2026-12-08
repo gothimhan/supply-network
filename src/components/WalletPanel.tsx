@@ -15,7 +15,7 @@ import {
 type TxLog = { label: string; hash: string };
 
 export function WalletPanel() {
-  const { address, onTestnet, sign } = useWallet();
+  const { address, onTestnet, sign, profile } = useWallet();
   const [bal, setBal] = useState<Balances | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -120,7 +120,13 @@ export function WalletPanel() {
             busy={busy !== null}
           />
         )}
-        {bal && bal.usdc !== null && Number(bal.usdc) === 0 && (
+        {bal && bal.usdc !== null && Number(bal.usdc) === 0 && profile && profile.role !== "buyer" && (
+          <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
+            Listo: USDC habilitado ✓. Como {profile.role === "supplier" ? "proveedor" : "árbitro"} no
+            necesitás pedir USDC: vas a recibir pagos desde el escrow.
+          </p>
+        )}
+        {bal && bal.usdc !== null && Number(bal.usdc) === 0 && profile?.role === "buyer" && (
           <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
             USDC habilitado ✓. Para recibir USDC de prueba entrá a{" "}
             <a
