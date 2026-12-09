@@ -21,15 +21,15 @@ export type Tx = { id: string; kind: string; tx_hash: string; created_at: string
 
 const STEPS = [
   { key: "accepted", label: "Acordado" },
-  { key: "escrow_created", label: "Caja creada" },
-  { key: "funded", label: "Dinero protegido" },
+  { key: "escrow_created", label: "Garantía lista" },
+  { key: "funded", label: "Pago depositado" },
   { key: "delivered", label: "Entregado" },
   { key: "approved", label: "Calidad aprobada" },
   { key: "released", label: "Proveedor cobró" },
 ];
 
 const TX_LABEL: Record<string, string> = {
-  deploy: "Caja de pago creada",
+  deploy: "Garantía creada",
   fund: "Dinero depositado",
   deliver: "Entrega registrada",
   approve: "Calidad aprobada",
@@ -78,7 +78,7 @@ export function EscrowPanel({
       const built = await api<{ unsignedTransaction: string }>(`/api/escrow/${a.id}`, {
         body: { action, wallet: address, ...extra },
       });
-      setBusy(`${label}: confirmá en tu wallet…`);
+      setBusy(`${label}: confirmá en tu billetera…`);
       const signedXdr = await sign(built.unsignedTransaction);
       setBusy(`${label}: registrando…`);
       const res = await api<{ txHash: string }>(`/api/escrow/${a.id}/submit`, {
@@ -111,18 +111,18 @@ export function EscrowPanel({
     <Card className="p-0">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl bg-ink-950 px-6 py-5 text-white">
         <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-lime-brand text-ink-950">
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-white">
             <ShieldCheck className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-xs uppercase tracking-wider text-white/50">Pago protegido</p>
+            <p className="text-xs uppercase tracking-[0.14em] text-white/50">Pago en garantía</p>
             <p className="text-xl font-semibold tracking-tight">{usdc(a.total_amount)}</p>
           </div>
         </div>
         {a.escrow_contract_id && (
           <a href={`https://stellar.expert/explorer/testnet/contract/${a.escrow_contract_id}`} target="_blank" rel="noreferrer"
             className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs text-white/80 hover:bg-white/15">
-            Ver la caja en Stellar <ExternalLink className="h-3.5 w-3.5" />
+            Ver registro público <ExternalLink className="h-3.5 w-3.5" />
           </a>
         )}
       </div>
@@ -136,12 +136,12 @@ export function EscrowPanel({
               const current = i === stepIdx && a.status !== "released";
               return (
                 <li key={s.key} className="relative text-center">
-                  {i > 0 && <span className={`absolute right-1/2 top-4 h-0.5 w-full -translate-y-1/2 ${i <= stepIdx ? "bg-emerald-600" : "bg-stone-200"}`} />}
+                  {i > 0 && <span className={`absolute right-1/2 top-4 h-0.5 w-full -translate-y-1/2 ${i <= stepIdx ? "bg-ink-950" : "bg-zinc-200"}`} />}
                   <div className={`relative mx-auto grid h-8 w-8 place-items-center rounded-full text-xs font-bold ${
-                    done ? "bg-emerald-600 text-white" : current ? "bg-lime-brand text-ink-950 ring-4 ring-lime-brand/30" : "bg-stone-100 text-stone-400"}`}>
+                    done ? "bg-ink-950 text-white" : current ? "bg-accent text-white ring-4 ring-accent/20" : "bg-zinc-100 text-zinc-400"}`}>
                     {done ? <Check className="h-4 w-4" /> : i + 1}
                   </div>
-                  <p className={`mt-2 text-[11px] leading-tight sm:text-xs ${i <= stepIdx ? "font-medium text-ink-950" : "text-stone-400"}`}>{s.label}</p>
+                  <p className={`mt-2 text-[11px] leading-tight sm:text-xs ${i <= stepIdx ? "font-medium text-ink-950" : "text-zinc-400"}`}>{s.label}</p>
                 </li>
               );
             })}
@@ -156,11 +156,11 @@ export function EscrowPanel({
         )}
 
         {/* Acción que corresponde a quien está conectado */}
-        <div className="mt-6 rounded-2xl border border-stone-200 bg-canvas p-5">
+        <div className="mt-6 rounded-2xl border border-zinc-200 bg-canvas p-5">
           <Action a={a} role={role} insp={insp} busy={busy} run={run} reload={reload} setErr={setErr} />
           {busy && (
-            <p className="mt-4 flex items-center gap-2 text-sm text-stone-600">
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-stone-300 border-t-emerald-600" /> {busy}
+            <p className="mt-4 flex items-center gap-2 text-sm text-zinc-600">
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-300 border-t-accent" /> {busy}
             </p>
           )}
           {lastTx && (
@@ -175,7 +175,7 @@ export function EscrowPanel({
         {/* Ingreso al inventario */}
         {["released", "resolved"].includes(a.status) && role === "buyer" && (
           <div className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl bg-ink-950 p-5 text-white">
-            <Boxes className="h-8 w-8 text-lime-brand" />
+            <Boxes className="h-8 w-8 text-accent-soft" />
             <div className="flex-1">
               <p className="font-semibold">{lot ? `Lote ${lot.public_code} en tu inventario` : "Ingresá la mercadería al inventario"}</p>
               <p className="text-sm text-white/60">
@@ -183,9 +183,9 @@ export function EscrowPanel({
               </p>
             </div>
             {lot ? (
-              <Link href={`/inventario/${lot.id}`} className="rounded-xl bg-lime-brand px-4 py-2.5 text-sm font-semibold text-ink-950">Ver lote</Link>
+              <Link href={`/inventario/${lot.id}`} className="rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white">Ver lote</Link>
             ) : (
-              <button onClick={createLot} disabled={creatingLot} className="rounded-xl bg-lime-brand px-4 py-2.5 text-sm font-semibold text-ink-950 disabled:opacity-60">
+              <button onClick={createLot} disabled={creatingLot} className="rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60">
                 {creatingLot ? "Ingresando…" : "Ingresar al inventario"}
               </button>
             )}
@@ -194,7 +194,7 @@ export function EscrowPanel({
 
         {insp && (
           <div className="mt-6">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-500">Control de calidad</h3>
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">Control de calidad</h3>
             <Row label="Unidades recibidas">{num(insp.received_qty)}</Row>
             <Row label="Con defectos">{num(insp.nonconforming_qty)} ({num(insp.nonconforming_pct)}%)</Row>
             <Row label={`Tolerancia pactada: ${num(a.pnct_max_pct)}%`}>
@@ -206,13 +206,13 @@ export function EscrowPanel({
 
         {txs.length > 0 && (
           <div className="mt-6">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-500">Comprobantes públicos</h3>
-            <p className="mt-1 text-xs text-stone-500">Cada paso queda registrado en la red Stellar y cualquiera puede verificarlo.</p>
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">Comprobantes públicos</h3>
+            <p className="mt-1 text-xs text-zinc-500">Cada paso queda en un registro público (red Stellar) que cualquiera puede verificar.</p>
             <ul className="mt-3 space-y-1 text-sm">
               {txs.map((t) => (
-                <li key={t.id} className="flex items-center justify-between gap-4 border-b border-stone-100 py-2 last:border-0">
-                  <span className="flex items-center gap-2 text-stone-700"><Check className="h-4 w-4 text-emerald-600" />{TX_LABEL[t.kind] ?? t.kind}</span>
-                  <a href={expertTx(t.tx_hash)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline">
+                <li key={t.id} className="flex items-center justify-between gap-4 border-b border-zinc-100 py-2 last:border-0">
+                  <span className="flex items-center gap-2 text-zinc-700"><Check className="h-4 w-4 text-emerald-600" />{TX_LABEL[t.kind] ?? t.kind}</span>
+                  <a href={expertTx(t.tx_hash)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline">
                     Ver comprobante <ExternalLink className="h-3 w-3" />
                   </a>
                 </li>
@@ -236,7 +236,7 @@ type ActionProps = {
 };
 
 function Wait({ children }: { children: React.ReactNode }) {
-  return <p className="flex items-center gap-2 text-sm text-stone-600"><span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" />{children}</p>;
+  return <p className="flex items-center gap-2 text-sm text-zinc-600"><span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" />{children}</p>;
 }
 
 function Action({ a, role, insp, busy, run, reload, setErr }: ActionProps) {
@@ -251,16 +251,16 @@ function Action({ a, role, insp, busy, run, reload, setErr }: ActionProps) {
   switch (a.status) {
     case "accepted":
       return role === "buyer" ? (
-        <Step title="Paso 1 · Crear la caja de pago protegido"
-          text={`Se crea una caja de seguridad digital con las reglas de este acuerdo: solo vos podés aprobar el pago, solo el proveedor puede cobrarlo y, si no se ponen de acuerdo, decide el árbitro.`}>
-          <Button disabled={!!busy} onClick={() => run("deploy", "Creando la caja de pago")}>Crear caja de pago</Button>
+        <Step title="Paso 1 · Preparar el pago en garantía"
+          text={`Se crea una cuenta de garantía con las reglas de este acuerdo: solo vos podés aprobar el pago, solo el proveedor puede cobrarlo y, si no se ponen de acuerdo, decide el árbitro.`}>
+          <Button disabled={!!busy} onClick={() => run("deploy", "Preparando la garantía")}>Preparar garantía</Button>
         </Step>
       ) : <Wait>Esperando que el comprador prepare el pago protegido.</Wait>;
 
     case "escrow_created":
       return role === "buyer" ? (
         <Step title="Paso 2 · Depositar el dinero"
-          text={`Depositás ${total}. El dinero queda guardado en la caja: el proveedor sabe que existe, pero nadie puede moverlo fuera de lo pactado.`}>
+          text={`Depositás ${total}. El dinero queda en garantía: el proveedor sabe que existe, pero nadie puede moverlo fuera de lo pactado.`}>
           <Button disabled={!!busy} onClick={() => run("fund", "Depositando el dinero")}>Depositar {total}</Button>
         </Step>
       ) : <Wait>Esperando que el comprador deposite {total}.</Wait>;
@@ -290,7 +290,7 @@ function Action({ a, role, insp, busy, run, reload, setErr }: ActionProps) {
 
     case "approved":
       return role === "buyer" ? (
-        <Step title="Paso 5 · Pagarle al proveedor" text={`El dinero sale de la caja y llega al proveedor en segundos (menos una comisión del 1% del servicio).`}>
+        <Step title="Paso 5 · Pagarle al proveedor" text={`El dinero sale de la garantía y llega al proveedor en segundos (menos una comisión del 1% del servicio).`}>
           <Button disabled={!!busy} onClick={() => run("release", "Pagando al proveedor")}>Pagar al proveedor</Button>
         </Step>
       ) : <Wait>Calidad aprobada ✓. Esperando que el comprador libere el pago.</Wait>;
@@ -308,7 +308,7 @@ function Action({ a, role, insp, busy, run, reload, setErr }: ActionProps) {
       );
 
     case "resolved":
-      return <p className="text-sm font-medium text-stone-700">El árbitro decidió el reparto. Los comprobantes están abajo.</p>;
+      return <p className="text-sm font-medium text-zinc-700">El árbitro decidió el reparto. Los comprobantes están abajo.</p>;
   }
   return null;
 }
@@ -317,7 +317,7 @@ function Step({ title, text, children }: { title: string; text: string; children
   return (
     <div>
       <p className="font-semibold text-ink-950">{title}</p>
-      <p className="mt-1 text-sm text-stone-600">{text}</p>
+      <p className="mt-1 text-sm text-zinc-600">{text}</p>
       <div className="mt-4 flex flex-wrap gap-3">{children}</div>
     </div>
   );
@@ -358,7 +358,7 @@ function InspectionForm({ a, reload, setErr }: {
   return (
     <div>
       <p className="font-semibold text-ink-950">Paso 4 · Control de calidad</p>
-      <p className="mt-1 text-sm text-stone-600">
+      <p className="mt-1 text-sm text-zinc-600">
         Contá cuántas unidades recibiste y cuántas tienen defectos. La app compara el resultado con la tolerancia pactada y te dice qué corresponde.
       </p>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -408,7 +408,7 @@ function ResolveForm({ a, insp, busy, run }: {
 
   return (
     <Step title="Decidir el reparto"
-      text={`Decidí cómo se reparten los ${usdc(total)} protegidos. Te sugerimos pagarle al proveedor solo la parte sin defectos según el control de calidad.`}>
+      text={`Decidí cómo se reparten los ${usdc(total)} en garantía. Te sugerimos pagarle al proveedor solo la parte sin defectos según el control de calidad.`}>
       <div className="grid w-full gap-3 sm:grid-cols-2">
         <Field label={`Para el proveedor (${a.supplier_name})`}>
           <input className={inputCls} type="number" min="0" step="any" max={total}

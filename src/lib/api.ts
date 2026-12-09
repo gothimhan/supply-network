@@ -15,7 +15,7 @@ export async function api<T = unknown>(
 }
 
 export const usdc = (n: number | string) =>
-  `${Number(n).toLocaleString("es-CR", { maximumFractionDigits: 7 })} USDC`;
+  `${Number(n).toLocaleString("es-CR", { maximumFractionDigits: 2 })} USD`;
 
 export const num = (n: number | string) =>
   Number(n).toLocaleString("es-CR", { maximumFractionDigits: 2 });
@@ -88,11 +88,11 @@ export const STATUS_LABEL: Record<string, string> = {
   submitted: "Enviada",
   accepted: "Aceptada",
   rejected: "No elegida",
-  escrow_created: "Escrow creado",
-  funded: "Fondos depositados",
+  escrow_created: "Garantía lista",
+  funded: "Pago en garantía",
   delivered: "Entregado",
   approved: "Aprobado",
   released: "Pago liberado",
-  disputed: "En disputa",
-  resolved: "Disputa resuelta",
+  disputed: "Con árbitro",
+  resolved: "Resuelto por árbitro",
 };

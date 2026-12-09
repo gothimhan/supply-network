@@ -1,35 +1,53 @@
 @import "tailwindcss";
 
 /* Identidad visual de Supply Network
-   - ink: verde bosque profundo (confianza, solidez financiera)
-   - lime: acento "dinero protegido" (solo sobre fondos oscuros)
-   - emerald: acción principal sobre fondos claros
-   - stone: neutros cálidos */
+   Monocromo de alto contraste + un solo acento (cobalto eléctrico).
+   - ink: negro tinta (textos, superficies oscuras)
+   - accent: cobalto (acción principal, marca)
+   - accent-soft: cobalto claro para usar SOBRE fondos oscuros
+   - canvas: gris casi blanco para el fondo de la app
+   Verde / rojo / ámbar quedan reservados para estados (éxito, alerta, pendiente). */
 @theme inline {
-  --color-ink-950: #08201b;
-  --color-ink-900: #0d2b24;
-  --color-ink-800: #143a31;
-  --color-ink-700: #1d4b40;
-  --color-lime-brand: #c8f169;
-  --color-canvas: #f6f5f0;
+  --color-ink-950: #0a0a0f;
+  --color-ink-900: #121218;
+  --color-ink-800: #1c1c24;
+  --color-ink-700: #2a2a34;
+  --color-accent: #3443ff;
+  --color-accent-strong: #2230e6;
+  --color-accent-soft: #a9b0ff;
+  --color-accent-wash: #eef0ff;
+  --color-canvas: #f6f6f8;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
   background: var(--color-canvas);
-  color: #1c1917;
+  color: #0a0a0f;
   font-family: var(--font-geist-sans), system-ui, sans-serif;
-  font-feature-settings: "tnum" 1, "cv11" 1;
+  font-feature-settings: "tnum" 1, "ss01" 1;
+  letter-spacing: -0.005em;
+}
+
+h1, h2, h3 {
+  letter-spacing: -0.03em;
 }
 
 ::selection {
-  background: #c8f169;
-  color: #08201b;
+  background: #3443ff;
+  color: #ffffff;
 }
 
 @keyframes rise {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
-.animate-rise { animation: rise 0.35s ease-out both; }
+.animate-rise { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+/* Retícula fina, como fondo decorativo de secciones oscuras */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.06) 1px, transparent 1px);
+  background-size: 64px 64px;
+}

@@ -10,10 +10,10 @@ export function ProfileForm({ embedded = false }: { embedded?: boolean }) {
   const [company, setCompany] = useState(profile?.company ?? "");
 
   return (
-    <section className={embedded ? "" : "rounded-2xl border border-stone-200/80 bg-white p-6"}>
+    <section className={embedded ? "" : "rounded-2xl border border-zinc-200/80 bg-white p-6"}>
       {!embedded && <h2 className="text-lg font-semibold text-ink-950">Mi empresa</h2>}
-      <p className="mt-1 text-sm text-stone-500">
-        Esta wallet representa a una empresa. Elegí su rol en la plataforma.
+      <p className="mt-1 text-sm text-zinc-500">
+        Esta cuenta representa a tu empresa. Elegí qué rol cumple.
       </p>
       <form
         className="mt-4 space-y-4"
@@ -33,8 +33,8 @@ export function ProfileForm({ embedded = false }: { embedded?: boolean }) {
               onClick={() => setRole(r)}
               className={`rounded-xl border px-3 py-2.5 text-sm font-medium ${
                 role === r
-                  ? "border-emerald-600 bg-emerald-50 text-emerald-800"
-                  : "border-stone-200 text-stone-600 hover:bg-stone-50"
+                  ? "border-accent bg-accent-wash text-accent"
+                  : "border-zinc-200 text-zinc-600 hover:bg-zinc-50"
               }`}
             >
               {ROLE_LABEL[r]}
@@ -45,7 +45,7 @@ export function ProfileForm({ embedded = false }: { embedded?: boolean }) {
           value={company}
           onChange={(e) => setCompany(e.target.value)}
           placeholder="Nombre de la empresa (ej. Alimentos del Valle S.A.)"
-          className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-600/10"
+          className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm text-zinc-900 focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
         />
         <button
           type="submit"

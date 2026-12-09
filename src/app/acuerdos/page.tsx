@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { RequireProfile } from "@/components/RequireProfile";
 import { useWallet } from "@/components/WalletProvider";
-import { Badge, Card, Empty, ErrorBox, PageTitle } from "@/components/ui";
+import { Badge, Card, Empty, ErrorBox, Loading, Page, PageTitle } from "@/components/ui";
+import { ArrowRight, FileSignature } from "lucide-react";
 import { api, fecha, num, usdc, type AgreementRow } from "@/lib/api";
 
 export default function AcuerdosPage() {
@@ -31,38 +32,35 @@ function Acuerdos() {
   }, [address]);
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
+    <Page wide>
       <PageTitle
-        title="Acuerdos"
-        subtitle="Operaciones formalizadas entre comprador y proveedor, con pago protegido por escrow."
+        eyebrow="Acuerdos"
+        title="Operaciones en curso"
+        subtitle="Cada acuerdo tiene su pago en garantía: el dinero se libera solo si la calidad cumple."
       />
       <ErrorBox msg={err} />
       {!rows ? (
-        <p className="text-sm text-stone-500">Cargando…</p>
+        <Loading />
       ) : rows.length === 0 ? (
-        <Empty>Todavía no participás en ningún acuerdo.</Empty>
+        <Empty icon={<FileSignature className="h-5 w-5" />}>Todavía no participás en ningún acuerdo.</Empty>
       ) : (
-        <div className="space-y-3">
+        <Card className="p-0">
           {rows.map((a) => (
-            <Link key={a.id} href={`/acuerdos/${a.id}`} className="block">
-              <Card className="transition hover:border-emerald-400">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="font-semibold text-stone-900">
-                      {num(a.quantity)} {a.unit} · {a.product}
-                    </p>
-                    <p className="mt-1 text-sm text-stone-500">
-                      {a.buyer_name} ⇄ {a.supplier_name} · {usdc(a.total_amount)} · PNCT{" "}
-                      {num(a.pnct_max_pct)}% · {fecha(a.created_at)}
-                    </p>
-                  </div>
-                  <Badge status={a.status} />
-                </div>
-              </Card>
+            <Link key={a.id} href={`/acuerdos/${a.id}`}
+              className="group flex items-center gap-4 border-b border-zinc-100 px-5 py-4 last:border-0 hover:bg-zinc-50">
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold text-ink-950">{num(a.quantity)} {a.unit} de {a.product}</p>
+                <p className="mt-0.5 truncate text-sm text-zinc-500">
+                  {a.buyer_name} → {a.supplier_name} · {fecha(a.created_at)}
+                </p>
+              </div>
+              <span className="hidden text-right text-sm font-semibold text-ink-950 sm:block">{usdc(a.total_amount)}</span>
+              <Badge status={a.status} />
+              <ArrowRight className="h-4 w-4 text-zinc-300 group-hover:text-accent" />
             </Link>
           ))}
-        </div>
+        </Card>
       )}
-    </main>
+    </Page>
   );
 }

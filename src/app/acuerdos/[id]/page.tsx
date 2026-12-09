@@ -54,7 +54,7 @@ function Acuerdo() {
   const a = d.agreement;
   return (
     <Page wide>
-      <Link href="/acuerdos" className="inline-flex items-center gap-1.5 text-sm font-medium text-stone-500 hover:text-ink-950">
+      <Link href="/acuerdos" className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-ink-950">
         <ArrowLeft className="h-4 w-4" /> Acuerdos
       </Link>
       <div className="mt-4">
@@ -92,10 +92,10 @@ function Acuerdo() {
                 <p className={`text-sm font-semibold ${a.terms_hash_valid ? "text-emerald-800" : "text-rose-800"}`}>
                   {a.terms_hash_valid ? "Condiciones intactas" : "¡Las condiciones fueron alteradas!"}
                 </p>
-                <p className="mt-0.5 text-xs text-stone-600">
+                <p className="mt-0.5 text-xs text-zinc-600">
                   Cada acuerdo tiene una huella digital única. Si alguien cambiara una sola condición, la huella dejaría de coincidir.
                 </p>
-                <details className="mt-1 text-xs text-stone-500">
+                <details className="mt-1 text-xs text-zinc-500">
                   <summary className="cursor-pointer">Ver huella</summary>
                   <p className="mt-1 break-all font-mono">{a.terms_hash}</p>
                 </details>

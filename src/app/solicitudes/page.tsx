@@ -12,8 +12,11 @@ import {
   ErrorBox,
   Field,
   inputCls,
+  Loading,
+  Page,
   PageTitle,
 } from "@/components/ui";
+import { ArrowRight, Inbox, Plus } from "lucide-react";
 import { api, fecha, num, type RequestRow } from "@/lib/api";
 
 export default function SolicitudesPage() {
@@ -50,19 +53,18 @@ function Solicitudes() {
   }, [address, isBuyer]);
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
-      <div className="flex items-start justify-between gap-4">
+    <Page wide>
+      <div>
         <PageTitle
-          title={isBuyer ? "Mis solicitudes de abastecimiento" : "Solicitudes abiertas"}
+          eyebrow={isBuyer ? "Compras" : "Oportunidades"}
+          actions={isBuyer && !showForm ? <Button onClick={() => setShowForm(true)}><Plus className="h-4 w-4" /> Nueva compra</Button> : undefined}
+          title={isBuyer ? "Mis compras" : "Empresas buscando proveedor"}
           subtitle={
             isBuyer
               ? "Publicá lo que necesitás comprar. Los proveedores te envían ofertas."
               : "Empresas que buscan proveedor. Elegí una y enviá tu oferta."
           }
         />
-        {isBuyer && !showForm && (
-          <Button onClick={() => setShowForm(true)}>+ Nueva solicitud</Button>
-        )}
       </div>
 
       {isBuyer && showForm && (
@@ -77,43 +79,36 @@ function Solicitudes() {
 
       <ErrorBox msg={err} />
       {!rows ? (
-        <p className="text-sm text-stone-500">Cargando…</p>
+        <Loading />
       ) : rows.length === 0 ? (
-        <Empty>
+        <Empty icon={<Inbox className="h-5 w-5" />}>
           {isBuyer
-            ? "Todavía no publicaste solicitudes."
+            ? "Todavía no publicaste ninguna compra. Tocá “Nueva compra” para empezar."
             : "No hay solicitudes abiertas en este momento."}
         </Empty>
       ) : (
-        <div className="space-y-3">
+        <Card className="p-0">
           {rows.map((r) => (
-            <Link key={r.id} href={`/solicitudes/${r.id}`} className="block">
-              <Card className="transition hover:border-emerald-400">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="font-semibold text-stone-900">
-                      {num(r.quantity)} {r.unit} · {r.product}
-                    </p>
-                    <p className="mt-1 text-sm text-stone-500">
-                      {!isBuyer && <>{r.buyer_name} · </>}PNCT máx. {num(r.pnct_max_pct)}% ·
-                      Entrega: {fecha(r.delivery_deadline)}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <Badge status={r.status} />
-                    {isBuyer && (
-                      <p className="mt-2 text-xs text-stone-500">
-                        {r.offers?.[0]?.count ?? 0} oferta(s)
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </Card>
+            <Link key={r.id} href={`/solicitudes/${r.id}`}
+              className="group flex items-center gap-4 border-b border-zinc-100 px-5 py-4 last:border-0 hover:bg-zinc-50">
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold text-ink-950">{r.product}</p>
+                <p className="mt-0.5 text-sm text-zinc-500">
+                  {!isBuyer && <>{r.buyer_name} · </>}{num(r.quantity)} {r.unit} · defectos tolerados hasta {num(r.pnct_max_pct)}% · entrega {fecha(r.delivery_deadline)}
+                </p>
+              </div>
+              {isBuyer && (
+                <span className={`hidden rounded-full px-2.5 py-1 text-xs font-medium sm:inline ${(r.offers?.[0]?.count ?? 0) > 0 && r.status === "open" ? "bg-accent text-white" : "bg-zinc-100 text-zinc-500"}`}>
+                  {r.offers?.[0]?.count ?? 0} oferta(s)
+                </span>
+              )}
+              <Badge status={r.status} />
+              <ArrowRight className="h-4 w-4 text-zinc-300 group-hover:text-accent" />
             </Link>
           ))}
-        </div>
+        </Card>
       )}
-    </main>
+    </Page>
   );
 }
 
@@ -136,7 +131,8 @@ function NewRequestForm({ onDone, onCancel }: { onDone: () => void; onCancel: ()
 
   return (
     <Card className="mb-6">
-      <h2 className="text-lg font-semibold text-stone-900">Nueva solicitud</h2>
+      <h2 className="text-lg font-semibold text-ink-950">¿Qué necesitás comprar?</h2>
+      <p className="mt-1 text-sm text-zinc-500">Los proveedores van a ver esto y te van a mandar ofertas.</p>
       <form
         className="mt-4 grid gap-4 md:grid-cols-2"
         onSubmit={async (e) => {
@@ -167,12 +163,12 @@ function NewRequestForm({ onDone, onCancel }: { onDone: () => void; onCancel: ()
           </Field>
         </div>
         <Field label="Especificación de calidad"
-          hint="Qué hace que una unidad sea conforme (medidas, material, norma…).">
+          hint="Qué tiene que cumplir cada unidad para aceptarla (medidas, material, norma…).">
           <textarea className={inputCls} rows={2} value={f.quality_spec}
             onChange={set("quality_spec")} />
         </Field>
-        <Field label="PNCT: % no conforme tolerado"
-          hint="Si en la inspección el % de unidades defectuosas es igual o menor, se paga. Si es mayor, se abre disputa.">
+        <Field label="Defectos tolerados (%)"
+          hint="Si al recibir, el % de unidades con defectos es igual o menor, se paga. Si es mayor, decide un árbitro neutral.">
           <input className={inputCls} type="number" min="0" max="100" step="any"
             value={f.pnct_max_pct} onChange={set("pnct_max_pct")} required />
         </Field>
@@ -185,13 +181,13 @@ function NewRequestForm({ onDone, onCancel }: { onDone: () => void; onCancel: ()
             <input className={inputCls} type="date" value={f.delivery_deadline}
               onChange={set("delivery_deadline")} />
           </Field>
-          <Field label="Precio unitario máx. (USDC)" hint="Opcional">
+          <Field label="Precio máximo por unidad (USD)" hint="Opcional">
             <input className={inputCls} type="number" min="0" step="any"
               value={f.max_unit_price} onChange={set("max_unit_price")} />
           </Field>
         </div>
         <div className="flex gap-3 md:col-span-2">
-          <Button type="submit" disabled={busy}>{busy ? "Publicando…" : "Publicar solicitud"}</Button>
+          <Button type="submit" disabled={busy}>{busy ? "Publicando…" : "Publicar compra"}</Button>
           <Button variant="ghost" onClick={onCancel}>Cancelar</Button>
         </div>
         <div className="md:col-span-2"><ErrorBox msg={err} /></div>

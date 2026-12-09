@@ -57,21 +57,21 @@ export function WalletPanel() {
     }
   };
 
-  const friendbot = () => run("XLM de prueba (Friendbot)", () => fundWithFriendbot(address));
+  const friendbot = () => run("Activar cuenta", () => fundWithFriendbot(address));
   const trustline = () =>
-    run("Habilitar USDC (trustline)", async () => {
+    run("Habilitar dólares digitales", async () => {
       const xdr = await buildUsdcTrustlineTx(address);
       const signed = await sign(xdr);
       return submitSignedXdr(signed);
     });
 
   return (
-    <section className="rounded-2xl border border-stone-200/80 bg-white p-6">
+    <section className="rounded-2xl border border-zinc-200/80 bg-white p-6">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-ink-950">Saldos</h2>
         <button
           onClick={refresh}
-          className="text-sm font-medium text-emerald-700 hover:underline"
+          className="text-sm font-medium text-accent hover:underline"
         >
           Actualizar
         </button>
@@ -79,25 +79,18 @@ export function WalletPanel() {
 
       {!onTestnet && (
         <p className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">
-          Tu Freighter no está en <b>Testnet</b>. Abrí la extensión → ajustes →
-          red → Testnet, y volvé a intentar.
+          Tu billetera Freighter está en modo real. Cambiala a modo de pruebas: abrí la extensión → ajustes →
+          red → <b>Testnet</b>.
         </p>
       )}
 
-      <a
-        href={expertAccount(address)}
-        target="_blank"
-        rel="noreferrer"
-        className="mt-3 block break-all font-mono text-xs text-stone-500 hover:underline"
-      >
-        {address}
-      </a>
+      <CopyId address={address} href={expertAccount(address)} />
 
       <div className="mt-5 grid grid-cols-2 gap-4">
-        <Stat label="XLM (para comisiones)" value={bal ? fmt(bal.xlm) : "…"} />
+        <Stat label="Saldo para comisiones" value={bal ? fmt(bal.xlm) : "…"} />
         <Stat
-          label="USDC"
-          value={bal ? (bal.usdc === null ? "No habilitado" : fmt(bal.usdc)) : "…"}
+          label="Dólares digitales (USDC)"
+          value={bal ? (bal.usdc === null ? "Sin habilitar" : fmt(bal.usdc)) : "…"}
         />
       </div>
 
@@ -105,8 +98,8 @@ export function WalletPanel() {
         {bal && !bal.exists && (
           <Step
             n={1}
-            text="Tu cuenta todavía no existe en Testnet. Cargale XLM de prueba gratis."
-            action="Cargar XLM de prueba"
+            text="Tu cuenta todavía no está activa. Activala gratis (modo demo)."
+            action="Activar cuenta"
             onClick={friendbot}
             busy={busy !== null}
           />
@@ -114,21 +107,21 @@ export function WalletPanel() {
         {bal && bal.exists && bal.usdc === null && (
           <Step
             n={2}
-            text="Habilitá USDC en tu cuenta (trustline). Freighter te va a pedir que firmes."
-            action="Habilitar USDC"
+            text="Habilitá tu cuenta para recibir y pagar en dólares digitales. Tu billetera te va a pedir confirmar."
+            action="Habilitar dólares"
             onClick={trustline}
             busy={busy !== null}
           />
         )}
         {bal && bal.usdc !== null && Number(bal.usdc) === 0 && profile && profile.role !== "buyer" && (
           <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
-            Listo: USDC habilitado ✓. Como {profile.role === "supplier" ? "proveedor" : "árbitro"} no
-            necesitás pedir USDC: vas a recibir pagos desde el escrow.
+            Cuenta lista ✓. Como {profile.role === "supplier" ? "proveedor" : "árbitro"} no necesitás
+            cargar saldo: los pagos te llegan directo desde la garantía.
           </p>
         )}
         {bal && bal.usdc !== null && Number(bal.usdc) === 0 && profile?.role === "buyer" && (
           <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
-            USDC habilitado ✓. Para recibir USDC de prueba entrá a{" "}
+            Cuenta lista ✓. Para cargar dólares de prueba entrá a{" "}
             <a
               href="https://faucet.circle.com"
               target="_blank"
@@ -137,26 +130,26 @@ export function WalletPanel() {
             >
               faucet.circle.com
             </a>
-            , elegí <b>Stellar</b> (Testnet), pegá tu dirección y pedí los fondos.
+            , elegí la red <b>Stellar Testnet</b>, pegá tu ID de cuenta (botón “Copiar” arriba) y pedí los fondos.
             Después tocá “Actualizar”.
           </p>
         )}
         {bal && bal.usdc !== null && Number(bal.usdc) > 0 && (
           <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
-            Listo: tu cuenta tiene USDC de prueba y puede operar.
+            Cuenta lista ✓. Ya podés comprar con pago en garantía.
           </p>
         )}
       </div>
 
-      {busy && <p className="mt-4 text-sm text-stone-500">Procesando: {busy}…</p>}
+      {busy && <p className="mt-4 text-sm text-zinc-500">Procesando: {busy}…</p>}
       {err && (
         <p className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{err}</p>
       )}
 
       {txs.length > 0 && (
         <div className="mt-6">
-          <h3 className="text-sm font-semibold text-stone-700">
-            Transacciones verificables
+          <h3 className="text-sm font-semibold text-zinc-700">
+            Comprobantes
           </h3>
           <ul className="mt-2 space-y-1 text-sm">
             {txs.map((t) => (
@@ -166,7 +159,7 @@ export function WalletPanel() {
                   href={expertTx(t.hash)}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-mono text-emerald-700 hover:underline"
+                  className="font-mono text-accent hover:underline"
                 >
                   {t.hash.slice(0, 12)}… ↗
                 </a>
@@ -184,9 +177,9 @@ const fmt = (v: string) =>
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl bg-stone-50 p-4">
-      <p className="text-xs text-stone-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-stone-900">{value}</p>
+    <div className="rounded-xl bg-zinc-50 p-4">
+      <p className="text-xs text-zinc-500">{label}</p>
+      <p className="mt-1 text-2xl font-semibold text-zinc-900">{value}</p>
     </div>
   );
 }
@@ -200,13 +193,35 @@ function Step(props: {
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
-      <p className="text-sm text-stone-700">{props.text}</p>
+      <p className="text-sm text-zinc-700">{props.text}</p>
       <button
         onClick={props.onClick}
         disabled={props.busy}
-        className="shrink-0 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+        className="shrink-0 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-strong disabled:opacity-50"
       >
         {props.action}
+      </button>
+    </div>
+  );
+}
+
+function CopyId({ address, href }: { address: string; href: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+      <span>ID de cuenta</span>
+      <a href={href} target="_blank" rel="noreferrer" className="font-mono text-ink-950 hover:underline">
+        {address.slice(0, 6)}…{address.slice(-6)}
+      </a>
+      <button
+        onClick={async () => {
+          await navigator.clipboard.writeText(address);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        }}
+        className="rounded-md border border-zinc-200 px-2 py-0.5 font-medium text-zinc-600 hover:bg-zinc-50"
+      >
+        {copied ? "Copiado ✓" : "Copiar"}
       </button>
     </div>
   );

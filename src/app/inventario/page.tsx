@@ -57,31 +57,31 @@ function Inventario() {
         <>
           <div className="mb-8 grid gap-4 sm:grid-cols-3">
             <Stat tone="dark" label="Lotes activos" value={active.length} />
-            <Stat label="Sellados públicamente" value={rows.filter((l) => l.seal_tx).length} hint={`de ${rows.length}`} />
+            <Stat label="Con sello de autenticidad" value={rows.filter((l) => l.seal_tx).length} hint={`de ${rows.length}`} />
             <Stat label="Lotes cerrados" value={rows.filter((l) => l.status === "closed").length} />
           </div>
           <Card className="overflow-hidden p-0">
-            <div className="hidden grid-cols-[1fr_2fr_1.2fr_1fr_auto] gap-4 border-b border-stone-100 bg-stone-50 px-5 py-3 text-xs font-medium uppercase tracking-wider text-stone-500 md:grid">
+            <div className="hidden grid-cols-[1fr_2fr_1.2fr_1fr_auto] gap-4 border-b border-zinc-100 bg-zinc-50 px-5 py-3 text-xs font-medium uppercase tracking-wider text-zinc-500 md:grid">
               <span>Código</span><span>Producto</span><span>Stock</span><span>Estado</span><span />
             </div>
             {rows.map((l) => {
               const pct = Number(l.accepted_qty) > 0 ? (Number(l.current_qty) / Number(l.accepted_qty)) * 100 : 0;
               return (
                 <Link key={l.id} href={`/inventario/${l.id}`}
-                  className="grid items-center gap-2 border-b border-stone-100 px-5 py-4 last:border-0 hover:bg-stone-50 md:grid-cols-[1fr_2fr_1.2fr_1fr_auto] md:gap-4">
+                  className="grid items-center gap-2 border-b border-zinc-100 px-5 py-4 last:border-0 hover:bg-zinc-50 md:grid-cols-[1fr_2fr_1.2fr_1fr_auto] md:gap-4">
                   <span className="font-mono text-sm font-semibold text-ink-950">{l.public_code}</span>
                   <span>
                     <span className="block text-sm font-medium text-ink-950">{l.product}</span>
-                    <span className="text-xs text-stone-500">{l.supplier_name} · {fecha(l.created_at)}</span>
+                    <span className="text-xs text-zinc-500">{l.supplier_name} · {fecha(l.created_at)}</span>
                   </span>
                   <span>
                     <span className="text-sm font-medium">{num(l.current_qty)} / {num(l.accepted_qty)} {l.unit}</span>
-                    <span className="mt-1.5 block h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-stone-100">
-                      <span className="block h-full rounded-full bg-emerald-600" style={{ width: `${pct}%` }} />
+                    <span className="mt-1.5 block h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-zinc-100">
+                      <span className="block h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
                     </span>
                   </span>
                   <span><Badge status={l.status} label={l.status === "active" ? "Activo" : "Cerrado"} /></span>
-                  <ArrowRight className="hidden h-4 w-4 text-stone-300 md:block" />
+                  <ArrowRight className="hidden h-4 w-4 text-zinc-300 md:block" />
                 </Link>
               );
             })}

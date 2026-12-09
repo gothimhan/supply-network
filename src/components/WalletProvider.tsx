@@ -29,14 +29,32 @@ export const ROLE_LABEL: Record<Role, string> = {
 
 type Profile = { role: Role; company: string };
 
+/** Billetera embebida (Cavos): la expone CavosBridge cuando hay App ID configurado. */
+export type EmbeddedWallet = {
+  ready: boolean;
+  loading: boolean;
+  address: string | null;
+  email: string | null;
+  error: string | null;
+  open: () => void;
+  logout: () => void | Promise<void>;
+  sign: (xdr: string) => Promise<string>;
+};
+
+export type WalletMode = "embedded" | "freighter";
+
 type WalletState = {
   address: string | null;
+  mode: WalletMode | null;
   onTestnet: boolean;
   hasFreighter: boolean | null;
+  embeddedAvailable: boolean;
+  embeddedEmail: string | null;
   profile: Profile | null;
   connecting: boolean;
   error: string | null;
   connect: () => Promise<void>;
+  connectEmbedded: () => void;
   disconnect: () => void;
   saveProfile: (p: Profile) => Promise<void>;
   sign: (xdr: string) => Promise<string>;
@@ -52,39 +70,58 @@ async function syncCompany(wallet: string, p: Profile, strict = false) {
   }
 }
 const PROFILE_KEY = (a: string) => `sn.profile.${a}`;
+const MODE_KEY = "sn.mode";
 
-export function WalletProvider({ children }: { children: ReactNode }) {
-  const [address, setAddress] = useState<string | null>(null);
+/** Mensajes de las billeteras, en lenguaje simple. */
+function friendly(msg: string | undefined, fallback: string) {
+  if (!msg) return fallback;
+  if (/reject|declin|denied|cancel/i.test(msg)) return "Cancelaste la confirmación en tu billetera.";
+  return msg;
+}
+
+export function WalletProvider({ children, embedded = null }: { children: ReactNode; embedded?: EmbeddedWallet | null }) {
+  const [freighterAddress, setFreighterAddress] = useState<string | null>(null);
+  const [mode, setMode] = useState<WalletMode | null>(null);
   const [onTestnet, setOnTestnet] = useState(true);
   const [hasFreighter, setHasFreighter] = useState<boolean | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadProfile = (a: string) => {
-    const raw = localStorage.getItem(PROFILE_KEY(a));
+  const address =
+    mode === "embedded" ? (embedded?.ready ? embedded.address : null) : mode === "freighter" ? freighterAddress : null;
+
+  // Perfil de la empresa asociado a la dirección activa.
+  useEffect(() => {
+    if (!address) return;
+    const raw = localStorage.getItem(PROFILE_KEY(address));
     const p = raw ? (JSON.parse(raw) as Profile) : null;
-    setProfile(p);
-    if (p) syncCompany(a, p); // asegura que la empresa exista en la base de datos
-  };
+    queueMicrotask(() => setProfile(p));
+    if (p) syncCompany(address, p);
+  }, [address]);
 
   const refreshNetwork = useCallback(async () => {
     const n = await getNetwork();
     setOnTestnet(!n.error && n.networkPassphrase === NETWORK_PASSPHRASE);
   }, []);
 
-  // Al cargar: si Freighter ya autorizó esta página, reconectar solo.
+  // Al cargar: recordar el modo elegido y reconectar sola si se puede.
   useEffect(() => {
+    const saved = localStorage.getItem(MODE_KEY) as WalletMode | null;
     (async () => {
       const c = await isConnected();
       setHasFreighter(!!c.isConnected);
-      if (!c.isConnected) return;
+      if (saved === "embedded") {
+        setMode("embedded");
+        return;
+      }
+      if (saved !== "freighter" || !c.isConnected) return;
       const allowed = await isAllowed();
-      if (allowed.isAllowed && localStorage.getItem("sn.connected") === "1") {
+      if (allowed.isAllowed) {
         const a = await getAddress();
         if (a.address) {
-          setAddress(a.address);
-          loadProfile(a.address);
+          setFreighterAddress(a.address);
+          setMode("freighter");
           await refreshNetwork();
         }
       }
@@ -98,16 +135,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const c = await isConnected();
       if (!c.isConnected) {
         setHasFreighter(false);
-        throw new Error(
-          "No encontramos Freighter. Instalá la extensión desde freighter.app y recargá la página.",
-        );
+        throw new Error("No encontramos la extensión Freighter. Instalala desde freighter.app o entrá con tu email.");
       }
       const res = await requestAccess();
-      if (res.error || !res.address)
-        throw new Error(res.error?.message ?? "Conexión rechazada en Freighter.");
-      localStorage.setItem("sn.connected", "1");
-      setAddress(res.address);
-      loadProfile(res.address);
+      if (res.error || !res.address) throw new Error(friendly(res.error?.message, "No se pudo conectar Freighter."));
+      localStorage.setItem(MODE_KEY, "freighter");
+      setFreighterAddress(res.address);
+      setMode("freighter");
       await refreshNetwork();
     } catch (e) {
       setError((e as Error).message);
@@ -116,9 +150,22 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const connectEmbedded = () => {
+    setError(null);
+    if (!embedded) {
+      setError("El acceso con email todavía no está configurado.");
+      return;
+    }
+    localStorage.setItem(MODE_KEY, "embedded");
+    setMode("embedded");
+    if (!embedded.ready) embedded.open();
+  };
+
   const disconnect = () => {
-    localStorage.removeItem("sn.connected");
-    setAddress(null);
+    if (mode === "embedded") embedded?.logout();
+    localStorage.removeItem(MODE_KEY);
+    setMode(null);
+    setFreighterAddress(null);
     setProfile(null);
   };
 
@@ -135,14 +182,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   };
 
   const sign = async (xdr: string) => {
-    if (!address) throw new Error("Conectá tu wallet primero.");
+    if (!address) throw new Error("Entrá con tu cuenta primero.");
+    if (mode === "embedded") {
+      if (!embedded?.ready) throw new Error("Tu billetera todavía se está preparando.");
+      try {
+        return await embedded.sign(xdr);
+      } catch (e) {
+        throw new Error(friendly((e as Error).message, "No se pudo confirmar."));
+      }
+    }
     await refreshNetwork();
-    const res = await signTransaction(xdr, {
-      networkPassphrase: NETWORK_PASSPHRASE,
-      address,
-    });
-    if (res.error || !res.signedTxXdr)
-      throw new Error(res.error?.message ?? "Firma rechazada en Freighter.");
+    const res = await signTransaction(xdr, { networkPassphrase: NETWORK_PASSPHRASE, address });
+    if (res.error || !res.signedTxXdr) throw new Error(friendly(res.error?.message, "No se pudo confirmar en Freighter."));
     return res.signedTxXdr;
   };
 
@@ -150,12 +201,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider
       value={{
         address,
-        onTestnet,
+        mode,
+        onTestnet: mode === "embedded" ? true : onTestnet,
         hasFreighter,
-        profile,
-        connecting,
-        error,
+        embeddedAvailable: !!embedded,
+        embeddedEmail: embedded?.email ?? null,
+        profile: address ? profile : null,
+        connecting: connecting || (mode === "embedded" && !!embedded?.loading),
+        error: error ?? (mode === "embedded" ? embedded?.error ?? null : null),
         connect,
+        connectEmbedded,
         disconnect,
         saveProfile,
         sign,

@@ -43,13 +43,14 @@ export function checkTurn(a: AgreementForEscrow, action: EscrowAction, wallet: s
  * hecha por la wallet que corresponde (no un pago cualquiera reenviado).
  */
 export function checkSignedTx(signedXdr: string, wallet: string, action: EscrowAction, contractId: string | null) {
-  let tx;
+  let tx: ReturnType<typeof TransactionBuilder.fromXDR>;
   try {
     tx = TransactionBuilder.fromXDR(signedXdr, NETWORK_PASSPHRASE);
   } catch {
     throw new HttpError(400, "La confirmación recibida no es válida.");
   }
-  if ("innerTransaction" in tx) throw new HttpError(400, "La confirmación recibida no es válida.");
+  // Billeteras embebidas pueden patrocinar la comisión de red (fee bump): se valida la transacción interna.
+  if ("innerTransaction" in tx) tx = tx.innerTransaction;
   if (tx.source !== wallet) throw new HttpError(403, "La confirmación no corresponde a tu billetera.");
   if (tx.operations.length !== 1 || tx.operations[0].type !== "invokeHostFunction")
     throw new HttpError(400, "La confirmación no corresponde a este pago.");

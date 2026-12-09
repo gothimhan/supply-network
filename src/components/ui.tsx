@@ -3,7 +3,7 @@ import { STATUS_LABEL } from "@/lib/api";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-2xl border border-stone-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(16,24,16,0.04)] ${className}`}>
+    <section className={`rounded-xl border border-zinc-200 bg-white p-6 ${className}`}>
       {children}
     </section>
   );
@@ -33,10 +33,12 @@ export function PageTitle({
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
         {eyebrow && (
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">{eyebrow}</p>
+          <p className="mb-3 inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-zinc-500"><span className="h-1.5 w-1.5 rounded-full bg-accent" />{eyebrow}</p>
         )}
-        <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-ink-950">{title}</h1>
-        {subtitle && <p className="mt-2 max-w-2xl text-[15px] text-stone-500">{subtitle}</p>}
+        <h1 className="max-w-3xl text-[34px] font-medium leading-[1.1] tracking-[-0.035em] text-ink-950 md:text-[40px]">
+          {title}
+          {subtitle && <span className="text-zinc-400"> {subtitle}</span>}
+        </h1>
       </div>
       {actions && <div className="flex gap-3">{actions}</div>}
     </div>
@@ -46,7 +48,7 @@ export function PageTitle({
 export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between">
-      <h2 className="text-sm font-semibold uppercase tracking-wider text-stone-500">{children}</h2>
+      <h2 className="text-[13px] font-medium uppercase tracking-[0.14em] text-zinc-500">{children}</h2>
       {aside}
     </div>
   );
@@ -55,15 +57,15 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="text-sm font-medium text-stone-700">{label}</span>
+      <span className="text-sm font-medium text-zinc-700">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-xs text-stone-500">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-zinc-500">{hint}</span>}
     </label>
   );
 }
 
 export const inputCls =
-  "mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-600/10 disabled:bg-stone-50 disabled:text-stone-500";
+  "mt-1.5 w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 transition focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15 disabled:bg-zinc-50 disabled:text-zinc-500";
 
 export function Button({
   children,
@@ -83,9 +85,9 @@ export function Button({
   className?: string;
 }) {
   const styles = {
-    primary: "bg-emerald-600 text-white shadow-sm shadow-emerald-900/10 hover:bg-emerald-700",
+    primary: "bg-accent text-white hover:bg-accent-strong",
     dark: "bg-ink-950 text-white hover:bg-ink-800",
-    ghost: "border border-stone-300 bg-white text-stone-700 hover:bg-stone-50",
+    ghost: "border border-zinc-300 bg-white text-ink-950 hover:bg-zinc-50",
     danger: "bg-rose-600 text-white hover:bg-rose-700",
   }[variant];
   const sizes = { md: "px-4 py-2.5 text-sm", lg: "px-6 py-3.5 text-base" }[size];
@@ -94,7 +96,7 @@ export function Button({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${sizes} ${styles} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${sizes} ${styles} ${className}`}
     >
       {children}
     </button>
@@ -113,8 +115,8 @@ const BADGE: Record<string, string> = {
   released: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
   resolved: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
   active: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
-  rejected: "bg-stone-100 text-stone-500 ring-stone-500/20",
-  closed: "bg-stone-100 text-stone-500 ring-stone-500/20",
+  rejected: "bg-zinc-100 text-zinc-500 ring-zinc-500/20",
+  closed: "bg-zinc-100 text-zinc-500 ring-zinc-500/20",
   disputed: "bg-rose-50 text-rose-700 ring-rose-600/20",
 };
 
@@ -138,8 +140,8 @@ export function ErrorBox({ msg }: { msg: string | null }) {
 
 export function Empty({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-stone-300 bg-white/50 p-10 text-center text-sm text-stone-500">
-      {icon && <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-full bg-stone-100 text-stone-400">{icon}</div>}
+    <div className="rounded-xl border border-dashed border-zinc-300 bg-white/60 p-10 text-center text-sm text-zinc-500">
+      {icon && <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-full bg-zinc-100 text-zinc-400">{icon}</div>}
       {children}
     </div>
   );
@@ -147,9 +149,9 @@ export function Empty({ children, icon }: { children: ReactNode; icon?: ReactNod
 
 export function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex justify-between gap-4 border-b border-stone-100 py-2.5 text-sm last:border-0">
-      <span className="text-stone-500">{label}</span>
-      <span className="text-right font-medium text-stone-900">{children}</span>
+    <div className="flex justify-between gap-4 border-b border-zinc-100 py-2.5 text-sm last:border-0">
+      <span className="text-zinc-500">{label}</span>
+      <span className="text-right font-medium text-zinc-900">{children}</span>
     </div>
   );
 }
@@ -168,18 +170,18 @@ export function Stat({
 }) {
   const dark = tone === "dark";
   return (
-    <div className={`rounded-2xl p-5 ${dark ? "bg-ink-950 text-white" : "border border-stone-200/80 bg-white"}`}>
-      <p className={`text-xs font-medium uppercase tracking-wider ${dark ? "text-white/50" : "text-stone-500"}`}>{label}</p>
-      <p className={`mt-2 text-[28px] font-semibold leading-none tracking-tight ${dark ? "text-lime-brand" : "text-ink-950"}`}>{value}</p>
-      {hint && <p className={`mt-2 text-xs ${dark ? "text-white/50" : "text-stone-500"}`}>{hint}</p>}
+    <div className={`rounded-xl p-5 ${dark ? "bg-ink-950 text-white" : "border border-zinc-200 bg-white"}`}>
+      <p className={`text-xs font-medium uppercase tracking-wider ${dark ? "text-white/50" : "text-zinc-500"}`}>{label}</p>
+      <p className="mt-3 text-[32px] font-medium leading-none tracking-[-0.04em]">{value}</p>
+      {hint && <p className={`mt-2 text-xs ${dark ? "text-white/50" : "text-zinc-500"}`}>{hint}</p>}
     </div>
   );
 }
 
 export function Loading({ children = "Cargando…" }: { children?: ReactNode }) {
   return (
-    <div className="flex items-center gap-3 text-sm text-stone-500">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-stone-300 border-t-emerald-600" />
+    <div className="flex items-center gap-3 text-sm text-zinc-500">
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-300 border-t-accent" />
       {children}
     </div>
   );

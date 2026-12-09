@@ -13,9 +13,12 @@ import {
   ErrorBox,
   Field,
   inputCls,
+  Loading,
+  Page,
   PageTitle,
   Row,
 } from "@/components/ui";
+import { ArrowLeft, Award, Inbox } from "lucide-react";
 import { api, fecha, num, usdc, type OfferRow, type RequestRow } from "@/lib/api";
 
 type Detail = {
@@ -58,9 +61,7 @@ function SolicitudDetalle() {
 
   if (!d)
     return (
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
-        {err ? <ErrorBox msg={err} /> : <p className="text-sm text-stone-500">Cargando…</p>}
-      </main>
+      <Page>{err ? <ErrorBox msg={err} /> : <Loading />}</Page>
     );
 
   const r = d.request;
@@ -68,18 +69,18 @@ function SolicitudDetalle() {
   const isSupplier = profile?.role === "supplier";
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
-      <Link href="/solicitudes" className="text-sm text-emerald-700 hover:underline">
-        ← Volver
+    <Page wide>
+      <Link href="/solicitudes" className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-ink-950">
+        <ArrowLeft className="h-4 w-4" /> {isSupplier ? "Oportunidades" : "Mis compras"}
       </Link>
-      <div className="mt-3 flex items-start justify-between gap-4">
-        <PageTitle title={`${num(r.quantity)} ${r.unit} · ${r.product}`} subtitle={`Solicitud de ${r.buyer_name}`} />
-        <Badge status={r.status} />
+      <div className="mt-4">
+        <PageTitle eyebrow={`Compra de ${r.buyer_name}`} title={`${num(r.quantity)} ${r.unit} de ${r.product}`}
+          actions={<Badge status={r.status} />} />
       </div>
 
       {d.agreement && (
-        <p className="mb-6 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
-          Esta solicitud ya tiene un acuerdo formalizado.{" "}
+        <p className="mb-6 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">
+          Esta compra ya tiene un acuerdo firmado.{" "}
           <Link href={`/acuerdos/${d.agreement.id}`} className="font-semibold underline">
             Ver acuerdo →
           </Link>
@@ -88,13 +89,13 @@ function SolicitudDetalle() {
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
-          <h2 className="mb-2 font-semibold text-stone-900">Condiciones solicitadas</h2>
+          <h2 className="mb-2 font-semibold text-ink-950">Lo que se pide</h2>
           <Row label="Cantidad">{num(r.quantity)} {r.unit}</Row>
-          <Row label="PNCT (no conforme tolerado)">{num(r.pnct_max_pct)}%</Row>
-          <Row label="Especificación de calidad">{r.quality_spec || "—"}</Row>
-          <Row label="Condiciones de entrega">{r.delivery_terms || "—"}</Row>
+          <Row label="Defectos tolerados">hasta {num(r.pnct_max_pct)}%</Row>
+          <Row label="Calidad exigida">{r.quality_spec || "—"}</Row>
+          <Row label="Entrega">{r.delivery_terms || "—"}</Row>
           <Row label="Fecha límite">{fecha(r.delivery_deadline)}</Row>
-          <Row label="Precio unitario máx.">{r.max_unit_price ? usdc(r.max_unit_price) : "—"}</Row>
+          <Row label="Precio máximo por unidad">{r.max_unit_price ? usdc(r.max_unit_price) : "—"}</Row>
         </Card>
 
         {isSupplier && r.status === "open" && (
@@ -102,7 +103,7 @@ function SolicitudDetalle() {
         )}
         {isSupplier && r.status !== "open" && d.offers[0] && (
           <Card>
-            <h2 className="mb-2 font-semibold text-stone-900">Tu oferta</h2>
+            <h2 className="mb-2 font-semibold text-ink-950">Tu oferta</h2>
             <OfferSummary o={d.offers[0]} />
           </Card>
         )}
@@ -111,7 +112,7 @@ function SolicitudDetalle() {
       {isOwner && (
         <OffersForBuyer offers={d.offers} open={r.status === "open"} />
       )}
-    </main>
+    </Page>
   );
 }
 
@@ -119,7 +120,7 @@ function OfferSummary({ o }: { o: OfferRow }) {
   return (
     <>
       <Row label="Estado"><Badge status={o.status} /></Row>
-      <Row label="Precio unitario">{usdc(o.unit_price)}</Row>
+      <Row label="Precio por unidad">{usdc(o.unit_price)}</Row>
       <Row label="Total">{usdc(o.total_price)}</Row>
       <Row label="Plazo de entrega">{o.lead_time_days} días</Row>
       <Row label="Condiciones">{o.terms || "—"}</Row>
@@ -147,7 +148,8 @@ function OfferForm({
 
   return (
     <Card>
-      <h2 className="font-semibold text-stone-900">{existing ? "Tu oferta (podés actualizarla)" : "Enviar oferta"}</h2>
+      <h2 className="font-semibold text-ink-950">{existing ? "Tu oferta (podés actualizarla)" : "Hacé tu oferta"}</h2>
+      <p className="mt-1 text-sm text-zinc-500">Si te eligen, el comprador deposita el pago antes de que entregues: tu cobro queda garantizado.</p>
       <form
         className="mt-4 space-y-4"
         onSubmit={async (e) => {
@@ -169,7 +171,7 @@ function OfferForm({
         }}
       >
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Precio unitario (USDC)">
+          <Field label="Precio por unidad (USD)">
             <input className={inputCls} type="number" min="0" step="any" value={unit}
               onChange={(e) => setUnit(e.target.value)} required />
           </Field>
@@ -182,12 +184,12 @@ function OfferForm({
           <textarea className={inputCls} rows={2} value={terms} onChange={(e) => setTerms(e.target.value)}
             placeholder="Ej. Incluye transporte. Garantía de reposición de unidades defectuosas." />
         </Field>
-        <p className="text-sm text-stone-600">
+        <p className="text-sm text-zinc-600">
           Total de la oferta:{" "}
           <b>{Number.isFinite(total) && total > 0 ? usdc(total) : "—"}</b>
         </p>
-        <p className="text-xs text-stone-500">
-          Al enviar, aceptás las condiciones de la solicitud, incluido el PNCT de{" "}
+        <p className="text-xs text-zinc-500">
+          Al enviar, aceptás las condiciones de la compra, incluida la tolerancia de defectos de{" "}
           {num(request.pnct_max_pct)}%.
         </p>
         <Button type="submit" disabled={busy}>{busy ? "Enviando…" : existing ? "Actualizar oferta" : "Enviar oferta"}</Button>
@@ -219,17 +221,17 @@ function OffersForBuyer({ offers, open }: { offers: OfferRow[]; open: boolean })
 
   return (
     <div className="mt-8">
-      <h2 className="mb-3 text-lg font-semibold text-stone-900">
+      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-500">
         Ofertas recibidas ({offers.length})
       </h2>
       {offers.length === 0 ? (
-        <Empty>Todavía no hay ofertas. Los proveedores verán tu solicitud en “Solicitudes abiertas”.</Empty>
+        <Empty icon={<Inbox className="h-5 w-5" />}>Todavía no hay ofertas. Los proveedores ya pueden ver tu compra.</Empty>
       ) : (
         <>
           {open && (
             <Card className="mb-4">
-              <Field label="Árbitro para resolver disputas"
-                hint="Tercero independiente que decide el reparto de fondos si la calidad no cumple el PNCT.">
+              <Field label="Árbitro en caso de desacuerdo"
+                hint="Una empresa neutral que decide cómo repartir el dinero si la calidad no cumple lo pactado.">
                 <select className={inputCls} value={arbiter} onChange={(e) => setArbiter(e.target.value)}>
                   {arbiters.length === 0 && <option value="">No hay árbitros registrados</option>}
                   {arbiters.map((a) => (
@@ -239,36 +241,26 @@ function OffersForBuyer({ offers, open }: { offers: OfferRow[]; open: boolean })
               </Field>
             </Card>
           )}
-          <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
-            <table className="w-full text-sm">
-              <thead className="bg-stone-50 text-left text-stone-500">
-                <tr>
-                  <th className="px-4 py-3">Proveedor</th>
-                  <th className="px-4 py-3">Precio unit.</th>
-                  <th className="px-4 py-3">Total</th>
-                  <th className="px-4 py-3">Plazo</th>
-                  <th className="px-4 py-3">Condiciones</th>
-                  <th className="px-4 py-3"></th>
-                </tr>
-              </thead>
-              <tbody>
+          <div className="grid gap-4 md:grid-cols-2">
                 {offers.map((o) => (
-                  <tr key={o.id} className="border-t border-stone-100">
-                    <td className="px-4 py-3 font-medium text-stone-900">
-                      {o.supplier_name}
+                  <Card key={o.id} className={Number(o.total_price) === best && offers.length > 1 ? "ring-2 ring-accent" : ""}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-semibold text-ink-950">{o.supplier_name}</p>
+                        <p className="text-xs text-zinc-500">Entrega en {o.lead_time_days} días</p>
+                      </div>
                       {Number(o.total_price) === best && offers.length > 1 && (
-                        <span className="ml-2 rounded bg-emerald-100 px-1.5 py-0.5 text-xs text-emerald-800">
-                          menor precio
+                        <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-ink-950">
+                          <Award className="h-3.5 w-3.5" /> Mejor precio
                         </span>
                       )}
-                    </td>
-                    <td className="px-4 py-3">{usdc(o.unit_price)}</td>
-                    <td className="px-4 py-3 font-semibold">{usdc(o.total_price)}</td>
-                    <td className="px-4 py-3">{o.lead_time_days} días</td>
-                    <td className="px-4 py-3 text-stone-600">{o.terms || "—"}</td>
-                    <td className="px-4 py-3 text-right">
+                    </div>
+                    <p className="mt-4 text-3xl font-semibold tracking-tight text-ink-950">{usdc(o.total_price)}</p>
+                    <p className="text-sm text-zinc-500">{usdc(o.unit_price)} por unidad</p>
+                    {o.terms && <p className="mt-3 rounded-xl bg-canvas p-3 text-sm text-zinc-600">{o.terms}</p>}
+                    <div className="mt-4">
                       {open ? (
-                        <Button
+                        <Button className="w-full"
                           disabled={busy !== null || !arbiter}
                           onClick={async () => {
                             setBusy(o.id);
@@ -284,16 +276,14 @@ function OffersForBuyer({ offers, open }: { offers: OfferRow[]; open: boolean })
                             }
                           }}
                         >
-                          {busy === o.id ? "Formalizando…" : "Aceptar oferta"}
+                          {busy === o.id ? "Firmando el acuerdo…" : "Elegir esta oferta"}
                         </Button>
                       ) : (
                         <Badge status={o.status} />
                       )}
-                    </td>
-                  </tr>
+                    </div>
+                  </Card>
                 ))}
-              </tbody>
-            </table>
           </div>
           <ErrorBox msg={err} />
         </>
