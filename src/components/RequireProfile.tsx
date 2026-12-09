@@ -45,7 +45,7 @@ export function RequireProfile({
 
 function Center({ children }: { children: ReactNode }) {
   return (
-    <main className="flex flex-1 items-center justify-center px-6 py-24 text-center text-slate-600">
+    <main className="flex flex-1 items-center justify-center px-6 py-24 text-center text-stone-600">
       <div>{children}</div>
     </main>
   );

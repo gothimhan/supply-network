@@ -77,7 +77,7 @@ function Solicitudes() {
 
       <ErrorBox msg={err} />
       {!rows ? (
-        <p className="text-sm text-slate-500">Cargando…</p>
+        <p className="text-sm text-stone-500">Cargando…</p>
       ) : rows.length === 0 ? (
         <Empty>
           {isBuyer
@@ -91,10 +91,10 @@ function Solicitudes() {
               <Card className="transition hover:border-emerald-400">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="font-semibold text-slate-900">
+                    <p className="font-semibold text-stone-900">
                       {num(r.quantity)} {r.unit} · {r.product}
                     </p>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p className="mt-1 text-sm text-stone-500">
                       {!isBuyer && <>{r.buyer_name} · </>}PNCT máx. {num(r.pnct_max_pct)}% ·
                       Entrega: {fecha(r.delivery_deadline)}
                     </p>
@@ -102,7 +102,7 @@ function Solicitudes() {
                   <div className="text-right">
                     <Badge status={r.status} />
                     {isBuyer && (
-                      <p className="mt-2 text-xs text-slate-500">
+                      <p className="mt-2 text-xs text-stone-500">
                         {r.offers?.[0]?.count ?? 0} oferta(s)
                       </p>
                     )}
@@ -136,7 +136,7 @@ function NewRequestForm({ onDone, onCancel }: { onDone: () => void; onCancel: ()
 
   return (
     <Card className="mb-6">
-      <h2 className="text-lg font-semibold text-slate-900">Nueva solicitud</h2>
+      <h2 className="text-lg font-semibold text-stone-900">Nueva solicitud</h2>
       <form
         className="mt-4 grid gap-4 md:grid-cols-2"
         onSubmit={async (e) => {

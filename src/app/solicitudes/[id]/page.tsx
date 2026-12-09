@@ -59,7 +59,7 @@ function SolicitudDetalle() {
   if (!d)
     return (
       <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
-        {err ? <ErrorBox msg={err} /> : <p className="text-sm text-slate-500">Cargando…</p>}
+        {err ? <ErrorBox msg={err} /> : <p className="text-sm text-stone-500">Cargando…</p>}
       </main>
     );
 
@@ -88,7 +88,7 @@ function SolicitudDetalle() {
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
-          <h2 className="mb-2 font-semibold text-slate-900">Condiciones solicitadas</h2>
+          <h2 className="mb-2 font-semibold text-stone-900">Condiciones solicitadas</h2>
           <Row label="Cantidad">{num(r.quantity)} {r.unit}</Row>
           <Row label="PNCT (no conforme tolerado)">{num(r.pnct_max_pct)}%</Row>
           <Row label="Especificación de calidad">{r.quality_spec || "—"}</Row>
@@ -102,7 +102,7 @@ function SolicitudDetalle() {
         )}
         {isSupplier && r.status !== "open" && d.offers[0] && (
           <Card>
-            <h2 className="mb-2 font-semibold text-slate-900">Tu oferta</h2>
+            <h2 className="mb-2 font-semibold text-stone-900">Tu oferta</h2>
             <OfferSummary o={d.offers[0]} />
           </Card>
         )}
@@ -147,7 +147,7 @@ function OfferForm({
 
   return (
     <Card>
-      <h2 className="font-semibold text-slate-900">{existing ? "Tu oferta (podés actualizarla)" : "Enviar oferta"}</h2>
+      <h2 className="font-semibold text-stone-900">{existing ? "Tu oferta (podés actualizarla)" : "Enviar oferta"}</h2>
       <form
         className="mt-4 space-y-4"
         onSubmit={async (e) => {
@@ -182,11 +182,11 @@ function OfferForm({
           <textarea className={inputCls} rows={2} value={terms} onChange={(e) => setTerms(e.target.value)}
             placeholder="Ej. Incluye transporte. Garantía de reposición de unidades defectuosas." />
         </Field>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-stone-600">
           Total de la oferta:{" "}
           <b>{Number.isFinite(total) && total > 0 ? usdc(total) : "—"}</b>
         </p>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-stone-500">
           Al enviar, aceptás las condiciones de la solicitud, incluido el PNCT de{" "}
           {num(request.pnct_max_pct)}%.
         </p>
@@ -219,7 +219,7 @@ function OffersForBuyer({ offers, open }: { offers: OfferRow[]; open: boolean })
 
   return (
     <div className="mt-8">
-      <h2 className="mb-3 text-lg font-semibold text-slate-900">
+      <h2 className="mb-3 text-lg font-semibold text-stone-900">
         Ofertas recibidas ({offers.length})
       </h2>
       {offers.length === 0 ? (
@@ -239,9 +239,9 @@ function OffersForBuyer({ offers, open }: { offers: OfferRow[]; open: boolean })
               </Field>
             </Card>
           )}
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-slate-500">
+              <thead className="bg-stone-50 text-left text-stone-500">
                 <tr>
                   <th className="px-4 py-3">Proveedor</th>
                   <th className="px-4 py-3">Precio unit.</th>
@@ -253,8 +253,8 @@ function OffersForBuyer({ offers, open }: { offers: OfferRow[]; open: boolean })
               </thead>
               <tbody>
                 {offers.map((o) => (
-                  <tr key={o.id} className="border-t border-slate-100">
-                    <td className="px-4 py-3 font-medium text-slate-900">
+                  <tr key={o.id} className="border-t border-stone-100">
+                    <td className="px-4 py-3 font-medium text-stone-900">
                       {o.supplier_name}
                       {Number(o.total_price) === best && offers.length > 1 && (
                         <span className="ml-2 rounded bg-emerald-100 px-1.5 py-0.5 text-xs text-emerald-800">
@@ -265,7 +265,7 @@ function OffersForBuyer({ offers, open }: { offers: OfferRow[]; open: boolean })
                     <td className="px-4 py-3">{usdc(o.unit_price)}</td>
                     <td className="px-4 py-3 font-semibold">{usdc(o.total_price)}</td>
                     <td className="px-4 py-3">{o.lead_time_days} días</td>
-                    <td className="px-4 py-3 text-slate-600">{o.terms || "—"}</td>
+                    <td className="px-4 py-3 text-stone-600">{o.terms || "—"}</td>
                     <td className="px-4 py-3 text-right">
                       {open ? (
                         <Button

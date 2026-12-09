@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { Boxes, Check, ExternalLink, Scale, ShieldCheck } from "lucide-react";
 import { useWallet } from "./WalletProvider";
 import { Button, Card, ErrorBox, Field, inputCls, Row } from "./ui";
 import { api, num, usdc, type AgreementRow } from "@/lib/api";
@@ -18,22 +20,22 @@ export type Inspection = {
 export type Tx = { id: string; kind: string; tx_hash: string; created_at: string };
 
 const STEPS = [
-  { key: "accepted", label: "Acuerdo" },
-  { key: "escrow_created", label: "Escrow creado" },
-  { key: "funded", label: "USDC depositado" },
+  { key: "accepted", label: "Acordado" },
+  { key: "escrow_created", label: "Caja creada" },
+  { key: "funded", label: "Dinero protegido" },
   { key: "delivered", label: "Entregado" },
-  { key: "approved", label: "Aprobado" },
-  { key: "released", label: "Pago liberado" },
+  { key: "approved", label: "Calidad aprobada" },
+  { key: "released", label: "Proveedor cobró" },
 ];
 
 const TX_LABEL: Record<string, string> = {
-  deploy: "Escrow creado",
-  fund: "Depósito de USDC",
+  deploy: "Caja de pago creada",
+  fund: "Dinero depositado",
   deliver: "Entrega registrada",
-  approve: "Recepción aprobada",
-  release: "Pago liberado",
-  dispute: "Disputa abierta",
-  resolve: "Disputa resuelta",
+  approve: "Calidad aprobada",
+  release: "Pago al proveedor",
+  dispute: "Desacuerdo abierto",
+  resolve: "Decisión del árbitro",
   seal: "Sello del lote",
 };
 
@@ -41,11 +43,13 @@ export function EscrowPanel({
   a,
   inspections,
   txs,
+  lot,
   reload,
 }: {
   a: AgreementRow;
   inspections: Inspection[];
   txs: Tx[];
+  lot: { id: string; public_code: string } | null;
   reload: () => Promise<void> | void;
 }) {
   const { address, sign } = useWallet();
@@ -65,7 +69,7 @@ export function EscrowPanel({
   const disputed = a.status === "disputed" || a.status === "resolved";
   const stepIdx = STEPS.findIndex((s) => s.key === a.status);
 
-  /** Construir → firmar con Freighter → enviar a Stellar. */
+  /** Preparar → firmar con la wallet → registrar en Stellar. */
   const run = async (action: string, label: string, extra: Record<string, unknown> = {}) => {
     setErr(null);
     setBusy(label);
@@ -74,9 +78,9 @@ export function EscrowPanel({
       const built = await api<{ unsignedTransaction: string }>(`/api/escrow/${a.id}`, {
         body: { action, wallet: address, ...extra },
       });
-      setBusy(`${label}: firmá en Freighter…`);
+      setBusy(`${label}: confirmá en tu wallet…`);
       const signedXdr = await sign(built.unsignedTransaction);
-      setBusy(`${label}: enviando a Stellar…`);
+      setBusy(`${label}: registrando…`);
       const res = await api<{ txHash: string }>(`/api/escrow/${a.id}/submit`, {
         body: { action, wallet: address, signedXdr },
       });
@@ -89,101 +93,134 @@ export function EscrowPanel({
     }
   };
 
+  const [creatingLot, setCreatingLot] = useState(false);
+  const createLot = async () => {
+    setErr(null);
+    setCreatingLot(true);
+    try {
+      await api(`/api/lots`, { body: { wallet: address, agreement_id: a.id } });
+      await reload();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setCreatingLot(false);
+    }
+  };
+
   return (
-    <Card className="mt-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-slate-900">Pago protegido · escrow en Stellar</h2>
+    <Card className="p-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl bg-ink-950 px-6 py-5 text-white">
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-lime-brand text-ink-950">
+            <ShieldCheck className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="text-xs uppercase tracking-wider text-white/50">Pago protegido</p>
+            <p className="text-xl font-semibold tracking-tight">{usdc(a.total_amount)}</p>
+          </div>
+        </div>
         {a.escrow_contract_id && (
-          <a
-            href={`https://stellar.expert/explorer/testnet/contract/${a.escrow_contract_id}`}
-            target="_blank"
-            rel="noreferrer"
-            className="font-mono text-xs text-emerald-700 hover:underline"
-          >
-            Contrato {a.escrow_contract_id.slice(0, 6)}…{a.escrow_contract_id.slice(-6)} ↗
+          <a href={`https://stellar.expert/explorer/testnet/contract/${a.escrow_contract_id}`} target="_blank" rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs text-white/80 hover:bg-white/15">
+            Ver la caja en Stellar <ExternalLink className="h-3.5 w-3.5" />
           </a>
         )}
       </div>
 
-      {/* Línea de tiempo */}
-      {!disputed ? (
-        <ol className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-6">
-          {STEPS.map((s, i) => (
-            <li key={s.key} className="text-center">
-              <div
-                className={`mx-auto flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${
-                  i <= stepIdx ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-500"
-                }`}
-              >
-                {i < stepIdx || a.status === "released" ? "✓" : i + 1}
-              </div>
-              <p className={`mt-1 text-xs ${i <= stepIdx ? "text-slate-900" : "text-slate-400"}`}>{s.label}</p>
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">
-          {a.status === "disputed"
-            ? "⚖️ Operación en disputa: los fondos están congelados en el escrow hasta que el árbitro decida el reparto."
-            : "⚖️ Disputa resuelta por el árbitro: los fondos fueron distribuidos según su decisión."}
-        </p>
-      )}
-
-      {/* Acción que corresponde a quien está conectado */}
-      <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-5">
-        <Action
-          a={a}
-          role={role}
-          insp={insp}
-          busy={busy}
-          run={run}
-          reload={reload}
-          setErr={setErr}
-        />
-        {busy && <p className="mt-3 text-sm text-slate-600">⏳ {busy}</p>}
-        {lastTx && (
-          <p className="mt-3 text-sm text-emerald-700">
-            ✓ Confirmado en Stellar:{" "}
-            <a href={expertTx(lastTx)} target="_blank" rel="noreferrer" className="font-mono underline">
-              {lastTx.slice(0, 12)}… ↗
-            </a>
-          </p>
+      <div className="p-6">
+        {/* Línea de tiempo */}
+        {!disputed ? (
+          <ol className="grid grid-cols-6 gap-1">
+            {STEPS.map((s, i) => {
+              const done = i < stepIdx || a.status === "released";
+              const current = i === stepIdx && a.status !== "released";
+              return (
+                <li key={s.key} className="relative text-center">
+                  {i > 0 && <span className={`absolute right-1/2 top-4 h-0.5 w-full -translate-y-1/2 ${i <= stepIdx ? "bg-emerald-600" : "bg-stone-200"}`} />}
+                  <div className={`relative mx-auto grid h-8 w-8 place-items-center rounded-full text-xs font-bold ${
+                    done ? "bg-emerald-600 text-white" : current ? "bg-lime-brand text-ink-950 ring-4 ring-lime-brand/30" : "bg-stone-100 text-stone-400"}`}>
+                    {done ? <Check className="h-4 w-4" /> : i + 1}
+                  </div>
+                  <p className={`mt-2 text-[11px] leading-tight sm:text-xs ${i <= stepIdx ? "font-medium text-ink-950" : "text-stone-400"}`}>{s.label}</p>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <div className="flex gap-3 rounded-xl bg-rose-50 p-4 text-sm text-rose-800">
+            <Scale className="h-5 w-5 shrink-0" />
+            {a.status === "disputed"
+              ? "Hay un desacuerdo sobre la calidad. El dinero queda congelado hasta que el árbitro decida cómo repartirlo."
+              : "El árbitro decidió el reparto y el dinero ya fue enviado a cada parte."}
+          </div>
         )}
-        <ErrorBox msg={err} />
-      </div>
 
-      {insp && (
-        <div className="mt-6">
-          <h3 className="text-sm font-semibold text-slate-700">Inspección de calidad</h3>
-          <Row label="Unidades recibidas">{num(insp.received_qty)}</Row>
-          <Row label="No conformes">{num(insp.nonconforming_qty)} ({num(insp.nonconforming_pct)}%)</Row>
-          <Row label={`Resultado vs PNCT ${num(a.pnct_max_pct)}%`}>
-            {insp.within_pnct ? (
-              <span className="text-emerald-700">Cumple ✓</span>
+        {/* Acción que corresponde a quien está conectado */}
+        <div className="mt-6 rounded-2xl border border-stone-200 bg-canvas p-5">
+          <Action a={a} role={role} insp={insp} busy={busy} run={run} reload={reload} setErr={setErr} />
+          {busy && (
+            <p className="mt-4 flex items-center gap-2 text-sm text-stone-600">
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-stone-300 border-t-emerald-600" /> {busy}
+            </p>
+          )}
+          {lastTx && (
+            <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-sm text-emerald-800">
+              <Check className="h-4 w-4" /> Listo, quedó registrado.
+              <a href={expertTx(lastTx)} target="_blank" rel="noreferrer" className="font-medium underline">Ver comprobante</a>
+            </p>
+          )}
+          <ErrorBox msg={err} />
+        </div>
+
+        {/* Ingreso al inventario */}
+        {["released", "resolved"].includes(a.status) && role === "buyer" && (
+          <div className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl bg-ink-950 p-5 text-white">
+            <Boxes className="h-8 w-8 text-lime-brand" />
+            <div className="flex-1">
+              <p className="font-semibold">{lot ? `Lote ${lot.public_code} en tu inventario` : "Ingresá la mercadería al inventario"}</p>
+              <p className="text-sm text-white/60">
+                {lot ? "Con historial de movimientos y pasaporte público por QR." : "Se crea un lote con las unidades aceptadas y su pasaporte verificable."}
+              </p>
+            </div>
+            {lot ? (
+              <Link href={`/inventario/${lot.id}`} className="rounded-xl bg-lime-brand px-4 py-2.5 text-sm font-semibold text-ink-950">Ver lote</Link>
             ) : (
-              <span className="text-red-700">No cumple ✗</span>
+              <button onClick={createLot} disabled={creatingLot} className="rounded-xl bg-lime-brand px-4 py-2.5 text-sm font-semibold text-ink-950 disabled:opacity-60">
+                {creatingLot ? "Ingresando…" : "Ingresar al inventario"}
+              </button>
             )}
-          </Row>
-          {insp.notes && <Row label="Observaciones">{insp.notes}</Row>}
-        </div>
-      )}
+          </div>
+        )}
 
-      {txs.length > 0 && (
-        <div className="mt-6">
-          <h3 className="text-sm font-semibold text-slate-700">Transacciones verificables en Stellar</h3>
-          <ul className="mt-2 space-y-1 text-sm">
-            {txs.map((t) => (
-              <li key={t.id} className="flex justify-between gap-4 border-b border-slate-100 py-1.5">
-                <span className="text-slate-600">{TX_LABEL[t.kind] ?? t.kind}</span>
-                <a href={expertTx(t.tx_hash)} target="_blank" rel="noreferrer"
-                  className="font-mono text-emerald-700 hover:underline">
-                  {t.tx_hash.slice(0, 16)}… ↗
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+        {insp && (
+          <div className="mt-6">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-500">Control de calidad</h3>
+            <Row label="Unidades recibidas">{num(insp.received_qty)}</Row>
+            <Row label="Con defectos">{num(insp.nonconforming_qty)} ({num(insp.nonconforming_pct)}%)</Row>
+            <Row label={`Tolerancia pactada: ${num(a.pnct_max_pct)}%`}>
+              {insp.within_pnct ? <span className="text-emerald-700">Cumple ✓</span> : <span className="text-rose-700">No cumple ✗</span>}
+            </Row>
+            {insp.notes && <Row label="Observaciones">{insp.notes}</Row>}
+          </div>
+        )}
+
+        {txs.length > 0 && (
+          <div className="mt-6">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-500">Comprobantes públicos</h3>
+            <p className="mt-1 text-xs text-stone-500">Cada paso queda registrado en la red Stellar y cualquiera puede verificarlo.</p>
+            <ul className="mt-3 space-y-1 text-sm">
+              {txs.map((t) => (
+                <li key={t.id} className="flex items-center justify-between gap-4 border-b border-stone-100 py-2 last:border-0">
+                  <span className="flex items-center gap-2 text-stone-700"><Check className="h-4 w-4 text-emerald-600" />{TX_LABEL[t.kind] ?? t.kind}</span>
+                  <a href={expertTx(t.tx_hash)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline">
+                    Ver comprobante <ExternalLink className="h-3 w-3" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
     </Card>
   );
 }
@@ -199,70 +236,69 @@ type ActionProps = {
 };
 
 function Wait({ children }: { children: React.ReactNode }) {
-  return <p className="text-sm text-slate-600">⏳ {children}</p>;
+  return <p className="flex items-center gap-2 text-sm text-stone-600"><span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" />{children}</p>;
 }
 
 function Action({ a, role, insp, busy, run, reload, setErr }: ActionProps) {
   const total = usdc(a.total_amount);
   const disputeBtn = (
     <Button variant="ghost" disabled={!!busy}
-      onClick={() => run("dispute", "Abriendo disputa")}>
-      Abrir disputa
+      onClick={() => run("dispute", "Abriendo desacuerdo")}>
+      Reportar un problema
     </Button>
   );
 
   switch (a.status) {
     case "accepted":
       return role === "buyer" ? (
-        <Step title="1. Crear el escrow"
-          text={`Se crea en Stellar un contrato de Trustless Work con las reglas de este acuerdo: vos aprobás y liberás, el proveedor cobra y el árbitro resuelve disputas.`}>
-          <Button disabled={!!busy} onClick={() => run("deploy", "Creando escrow")}>Crear escrow</Button>
+        <Step title="Paso 1 · Crear la caja de pago protegido"
+          text={`Se crea una caja de seguridad digital con las reglas de este acuerdo: solo vos podés aprobar el pago, solo el proveedor puede cobrarlo y, si no se ponen de acuerdo, decide el árbitro.`}>
+          <Button disabled={!!busy} onClick={() => run("deploy", "Creando la caja de pago")}>Crear caja de pago</Button>
         </Step>
-      ) : <Wait>Esperando que el comprador cree el escrow.</Wait>;
+      ) : <Wait>Esperando que el comprador prepare el pago protegido.</Wait>;
 
     case "escrow_created":
       return role === "buyer" ? (
-        <Step title="2. Depositar los fondos"
-          text={`Depositás ${total} en el escrow. Quedan bloqueados: nadie puede moverlos fuera de las reglas pactadas.`}>
-          <Button disabled={!!busy} onClick={() => run("fund", "Depositando USDC")}>Depositar {total}</Button>
+        <Step title="Paso 2 · Depositar el dinero"
+          text={`Depositás ${total}. El dinero queda guardado en la caja: el proveedor sabe que existe, pero nadie puede moverlo fuera de lo pactado.`}>
+          <Button disabled={!!busy} onClick={() => run("fund", "Depositando el dinero")}>Depositar {total}</Button>
         </Step>
-      ) : <Wait>Esperando que el comprador deposite {total} en el escrow.</Wait>;
+      ) : <Wait>Esperando que el comprador deposite {total}.</Wait>;
 
     case "funded":
       if (role === "supplier") return <DeliverForm busy={busy} run={run} total={total} extra={disputeBtn} />;
       return role === "buyer" ? (
         <Wait>
-          Fondos asegurados en el escrow ✓. Esperando que el proveedor registre la entrega.
+          Tu dinero está protegido ✓. Esperando que el proveedor entregue la mercadería.
         </Wait>
-      ) : <Wait>Fondos asegurados. Esperando la entrega del proveedor.</Wait>;
+      ) : <Wait>Dinero protegido. Esperando la entrega del proveedor.</Wait>;
 
     case "delivered":
-      if (role !== "buyer") return <Wait>Entrega registrada ✓. Esperando la inspección de calidad del comprador.</Wait>;
+      if (role !== "buyer") return <Wait>Entrega registrada ✓. Esperando que el comprador revise la calidad.</Wait>;
       if (!insp) return <InspectionForm a={a} reload={reload} setErr={setErr} />;
       return insp.within_pnct ? (
-        <Step title="4. Aprobar la recepción"
-          text={`La inspección dio ${num(insp.nonconforming_pct)}% no conforme, dentro del PNCT de ${num(a.pnct_max_pct)}%. Aprobá el hito para habilitar el pago.`}>
-          <Button disabled={!!busy} onClick={() => run("approve", "Aprobando recepción")}>Aprobar recepción</Button>
+        <Step title="Paso 4 · Aprobar la calidad"
+          text={`El control dio ${num(insp.nonconforming_pct)}% de defectos y lo pactado era hasta ${num(a.pnct_max_pct)}%: cumple. Aprobalo para habilitar el pago.`}>
+          <Button disabled={!!busy} onClick={() => run("approve", "Aprobando la calidad")}>Aprobar calidad</Button>
         </Step>
       ) : (
-        <Step title="4. La calidad no cumple lo pactado"
-          text={`La inspección dio ${num(insp.nonconforming_pct)}% no conforme y el PNCT es ${num(a.pnct_max_pct)}%. Según el acuerdo corresponde abrir una disputa: los fondos quedan congelados y decide el árbitro.`}>
-          <Button variant="danger" disabled={!!busy} onClick={() => run("dispute", "Abriendo disputa")}>Abrir disputa</Button>
+        <Step title="Paso 4 · La calidad no cumple lo pactado"
+          text={`El control dio ${num(insp.nonconforming_pct)}% de defectos y lo pactado era hasta ${num(a.pnct_max_pct)}%. El dinero queda congelado y un árbitro neutral decide cómo repartirlo.`}>
+          <Button variant="danger" disabled={!!busy} onClick={() => run("dispute", "Enviando al árbitro")}>Enviar al árbitro</Button>
         </Step>
       );
 
     case "approved":
       return role === "buyer" ? (
-        <Step title="5. Liberar el pago" text={`Se transfieren los fondos del escrow al proveedor (menos comisiones de plataforma).`}>
-          <Button disabled={!!busy} onClick={() => run("release", "Liberando pago")}>Liberar pago al proveedor</Button>
+        <Step title="Paso 5 · Pagarle al proveedor" text={`El dinero sale de la caja y llega al proveedor en segundos (menos una comisión del 1% del servicio).`}>
+          <Button disabled={!!busy} onClick={() => run("release", "Pagando al proveedor")}>Pagar al proveedor</Button>
         </Step>
-      ) : <Wait>Recepción aprobada ✓. Esperando que el comprador libere el pago.</Wait>;
+      ) : <Wait>Calidad aprobada ✓. Esperando que el comprador libere el pago.</Wait>;
 
     case "released":
       return (
         <p className="text-sm font-medium text-emerald-800">
-          ✅ Operación completada: el proveedor cobró y la mercadería fue aceptada. El lote queda listo para
-          incorporarse al inventario.
+          ✅ Operación completada: la mercadería fue aceptada y el proveedor cobró.
         </p>
       );
 
@@ -272,7 +308,7 @@ function Action({ a, role, insp, busy, run, reload, setErr }: ActionProps) {
       );
 
     case "resolved":
-      return <p className="text-sm font-medium text-slate-700">El árbitro resolvió la disputa. Ver transacciones abajo.</p>;
+      return <p className="text-sm font-medium text-stone-700">El árbitro decidió el reparto. Los comprobantes están abajo.</p>;
   }
   return null;
 }
@@ -280,8 +316,8 @@ function Action({ a, role, insp, busy, run, reload, setErr }: ActionProps) {
 function Step({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="font-semibold text-slate-900">{title}</p>
-      <p className="mt-1 text-sm text-slate-600">{text}</p>
+      <p className="font-semibold text-ink-950">{title}</p>
+      <p className="mt-1 text-sm text-stone-600">{text}</p>
       <div className="mt-4 flex flex-wrap gap-3">{children}</div>
     </div>
   );
@@ -292,8 +328,8 @@ function DeliverForm({ busy, run, total, extra }: {
 }) {
   const [evidence, setEvidence] = useState("");
   return (
-    <Step title="3. Registrar la entrega"
-      text={`Los ${total} ya están asegurados en el escrow. Cuando entregues la mercadería, registralo acá.`}>
+    <Step title="Paso 3 · Registrar la entrega"
+      text={`Los ${total} ya están depositados y protegidos: tu cobro está garantizado. Cuando entregues la mercadería, registralo acá.`}>
       <div className="w-full">
         <Field label="Referencia de entrega (remito, guía, factura)">
           <input className={inputCls} value={evidence} onChange={(e) => setEvidence(e.target.value)}
@@ -321,24 +357,23 @@ function InspectionForm({ a, reload, setErr }: {
 
   return (
     <div>
-      <p className="font-semibold text-slate-900">4. Inspección de calidad</p>
-      <p className="mt-1 text-sm text-slate-600">
-        Registrá cuántas unidades recibiste y cuántas no cumplen la especificación. El contrato no inspecciona
-        nada: usa este dato y la regla del PNCT pactada.
+      <p className="font-semibold text-ink-950">Paso 4 · Control de calidad</p>
+      <p className="mt-1 text-sm text-stone-600">
+        Contá cuántas unidades recibiste y cuántas tienen defectos. La app compara el resultado con la tolerancia pactada y te dice qué corresponde.
       </p>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <Field label="Unidades recibidas">
           <input className={inputCls} type="number" min="0" value={received} onChange={(e) => setReceived(e.target.value)} />
         </Field>
-        <Field label="Unidades no conformes">
+        <Field label="Unidades con defectos">
           <input className={inputCls} type="number" min="0" value={bad} onChange={(e) => setBad(e.target.value)} />
         </Field>
         <Field label="Observaciones">
           <input className={inputCls} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Field>
       </div>
-      <p className={`mt-3 text-sm font-medium ${ok ? "text-emerald-700" : "text-red-700"}`}>
-        {num(pct)}% no conforme · PNCT {num(a.pnct_max_pct)}% → {ok ? "cumple ✓" : "no cumple ✗"}
+      <p className={`mt-3 text-sm font-medium ${ok ? "text-emerald-700" : "text-rose-700"}`}>
+        {num(pct)}% con defectos · tolerancia {num(a.pnct_max_pct)}% → {ok ? "cumple ✓" : "no cumple ✗"}
       </p>
       <div className="mt-3">
         <Button disabled={saving} onClick={async () => {
@@ -355,7 +390,7 @@ function InspectionForm({ a, reload, setErr }: {
             setSaving(false);
           }
         }}>
-          {saving ? "Guardando…" : "Registrar inspección"}
+          {saving ? "Guardando…" : "Guardar control"}
         </Button>
       </div>
     </div>
@@ -372,8 +407,8 @@ function ResolveForm({ a, insp, busy, run }: {
   const toBuyer = Math.max(0, Math.round((total - Number(toSupplier)) * 1e7) / 1e7);
 
   return (
-    <Step title="Resolver la disputa (árbitro)"
-      text={`Decidí cómo se reparten los ${usdc(total)} del escrow. La sugerencia paga al proveedor solo la proporción conforme según la inspección.`}>
+    <Step title="Decidir el reparto"
+      text={`Decidí cómo se reparten los ${usdc(total)} protegidos. Te sugerimos pagarle al proveedor solo la parte sin defectos según el control de calidad.`}>
       <div className="grid w-full gap-3 sm:grid-cols-2">
         <Field label={`Para el proveedor (${a.supplier_name})`}>
           <input className={inputCls} type="number" min="0" step="any" max={total}
@@ -383,8 +418,8 @@ function ResolveForm({ a, insp, busy, run }: {
           <input className={inputCls} value={usdc(toBuyer)} disabled />
         </Field>
       </div>
-      <Button disabled={!!busy} onClick={() => run("resolve", "Resolviendo disputa", { to_supplier: toSupplier })}>
-        Resolver y distribuir fondos
+      <Button disabled={!!busy} onClick={() => run("resolve", "Repartiendo el dinero", { to_supplier: toSupplier })}>
+        Confirmar reparto
       </Button>
     </Step>
   );

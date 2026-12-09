@@ -23,9 +23,10 @@ export const GET = handle(
     if (![a.buyer_wallet, a.supplier_wallet, a.arbiter_wallet].includes(viewer))
       throw new HttpError(403, "Solo las partes del acuerdo pueden verlo.");
 
-    const [inspections, txs] = await Promise.all([
+    const [inspections, txs, lot] = await Promise.all([
       db().from("inspections").select("*").eq("agreement_id", id).order("created_at"),
       db().from("onchain_txs").select("*").eq("agreement_id", id).order("created_at"),
+      db().from("lots").select("id,public_code").eq("agreement_id", id).maybeSingle(),
     ]);
     const names = await companyNames(
       [a.buyer_wallet, a.supplier_wallet, a.arbiter_wallet].filter(Boolean) as string[],
@@ -41,6 +42,7 @@ export const GET = handle(
       },
       inspections: must(inspections),
       txs: must(txs),
+      lot: must(lot),
     };
   },
 );

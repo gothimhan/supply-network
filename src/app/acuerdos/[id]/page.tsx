@@ -3,14 +3,19 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft, Fingerprint } from "lucide-react";
 import { EscrowPanel, type Inspection, type Tx } from "@/components/EscrowPanel";
 import { RequireProfile } from "@/components/RequireProfile";
 import { useWallet } from "@/components/WalletProvider";
-import { Badge, Card, ErrorBox, PageTitle, Row } from "@/components/ui";
+import { Badge, Card, ErrorBox, Loading, Page, PageTitle, Row } from "@/components/ui";
 import { api, fecha, num, usdc, type AgreementRow } from "@/lib/api";
-import { shortAddress } from "@/lib/stellar";
 
-type Detail = { agreement: AgreementRow; inspections: Inspection[]; txs: Tx[] };
+type Detail = {
+  agreement: AgreementRow;
+  inspections: Inspection[];
+  txs: Tx[];
+  lot: { id: string; public_code: string } | null;
+};
 
 export default function AcuerdoPage() {
   return (
@@ -44,65 +49,61 @@ function Acuerdo() {
     }
   }, [id, address]);
 
-  if (!d)
-    return (
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
-        {err ? <ErrorBox msg={err} /> : <p className="text-sm text-slate-500">Cargando…</p>}
-      </main>
-    );
+  if (!d) return <Page>{err ? <ErrorBox msg={err} /> : <Loading />}</Page>;
 
   const a = d.agreement;
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
-      <Link href="/acuerdos" className="text-sm text-emerald-700 hover:underline">
-        ← Acuerdos
+    <Page wide>
+      <Link href="/acuerdos" className="inline-flex items-center gap-1.5 text-sm font-medium text-stone-500 hover:text-ink-950">
+        <ArrowLeft className="h-4 w-4" /> Acuerdos
       </Link>
-      <div className="mt-3 flex items-start justify-between gap-4">
+      <div className="mt-4">
         <PageTitle
-          title={`Acuerdo: ${num(a.quantity)} ${a.unit} · ${a.product}`}
-          subtitle={`${a.buyer_name} compra a ${a.supplier_name}`}
+          eyebrow={`${a.buyer_name} compra a ${a.supplier_name}`}
+          title={`${num(a.quantity)} ${a.unit} de ${a.product}`}
+          actions={<Badge status={a.status} />}
         />
-        <Badge status={a.status} />
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <h2 className="mb-2 font-semibold text-slate-900">Condiciones pactadas</h2>
-          <Row label="Monto total">{usdc(a.total_amount)}</Row>
-          <Row label="Precio unitario">{usdc(a.unit_price)}</Row>
-          <Row label="Cantidad">{num(a.quantity)} {a.unit}</Row>
-          <Row label="PNCT (no conforme tolerado)">{num(a.pnct_max_pct)}%</Row>
-          <Row label="Especificación de calidad">{a.quality_spec || "—"}</Row>
-          <Row label="Condiciones de entrega">{a.delivery_terms || "—"}</Row>
-          <Row label="Fecha límite">{fecha(a.delivery_deadline)}</Row>
-        </Card>
+      <div className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr]">
+        <EscrowPanel a={a} inspections={d.inspections} txs={d.txs} lot={d.lot} reload={load} />
 
-        <Card>
-          <h2 className="mb-2 font-semibold text-slate-900">Partes y aceptación</h2>
-          <Row label="Comprador">{a.buyer_name} <span className="font-mono text-xs text-slate-400">{shortAddress(a.buyer_wallet)}</span></Row>
-          <Row label="Proveedor">{a.supplier_name} <span className="font-mono text-xs text-slate-400">{shortAddress(a.supplier_wallet)}</span></Row>
-          <Row label="Árbitro">{a.arbiter_name || "—"}</Row>
-          <Row label="Aceptó el proveedor">{fecha(a.supplier_accepted_at)}</Row>
-          <Row label="Aceptó el comprador">{fecha(a.buyer_accepted_at)}</Row>
-          <div className="mt-4 rounded-lg bg-slate-50 p-3">
-            <p className="text-xs font-semibold text-slate-600">
-              Huella digital de las condiciones (SHA-256){" "}
-              {a.terms_hash_valid ? (
-                <span className="text-emerald-700">· íntegra ✓</span>
-              ) : (
-                <span className="text-red-700">· no coincide ✗</span>
-              )}
-            </p>
-            <p className="mt-1 break-all font-mono text-xs text-slate-500">{a.terms_hash}</p>
-            <p className="mt-2 text-xs text-slate-500">
-              Si alguien modificara una sola condición, esta huella dejaría de coincidir. Se
-              vincula al escrow en Stellar al crearlo.
-            </p>
-          </div>
-        </Card>
+        <div className="space-y-6">
+          <Card>
+            <h2 className="mb-2 font-semibold text-ink-950">Lo que se pactó</h2>
+            <Row label="Monto total">{usdc(a.total_amount)}</Row>
+            <Row label="Precio por unidad">{usdc(a.unit_price)}</Row>
+            <Row label="Cantidad">{num(a.quantity)} {a.unit}</Row>
+            <Row label="Defectos tolerados">hasta {num(a.pnct_max_pct)}%</Row>
+            <Row label="Calidad exigida">{a.quality_spec || "—"}</Row>
+            <Row label="Entrega">{a.delivery_terms || "—"}</Row>
+            <Row label="Fecha límite">{fecha(a.delivery_deadline)}</Row>
+          </Card>
+
+          <Card>
+            <h2 className="mb-2 font-semibold text-ink-950">Partes</h2>
+            <Row label="Comprador">{a.buyer_name}</Row>
+            <Row label="Proveedor">{a.supplier_name}</Row>
+            <Row label="Árbitro (si hay desacuerdo)">{a.arbiter_name || "—"}</Row>
+            <Row label="Firmado">{fecha(a.buyer_accepted_at)}</Row>
+            <div className={`mt-4 flex gap-3 rounded-xl p-3 ${a.terms_hash_valid ? "bg-emerald-50" : "bg-rose-50"}`}>
+              <Fingerprint className={`h-5 w-5 shrink-0 ${a.terms_hash_valid ? "text-emerald-700" : "text-rose-700"}`} />
+              <div className="min-w-0">
+                <p className={`text-sm font-semibold ${a.terms_hash_valid ? "text-emerald-800" : "text-rose-800"}`}>
+                  {a.terms_hash_valid ? "Condiciones intactas" : "¡Las condiciones fueron alteradas!"}
+                </p>
+                <p className="mt-0.5 text-xs text-stone-600">
+                  Cada acuerdo tiene una huella digital única. Si alguien cambiara una sola condición, la huella dejaría de coincidir.
+                </p>
+                <details className="mt-1 text-xs text-stone-500">
+                  <summary className="cursor-pointer">Ver huella</summary>
+                  <p className="mt-1 break-all font-mono">{a.terms_hash}</p>
+                </details>
+              </div>
+            </div>
+          </Card>
+        </div>
       </div>
-
-      <EscrowPanel a={a} inspections={d.inspections} txs={d.txs} reload={load} />
-    </main>
+    </Page>
   );
 }

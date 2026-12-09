@@ -38,7 +38,7 @@ function Acuerdos() {
       />
       <ErrorBox msg={err} />
       {!rows ? (
-        <p className="text-sm text-slate-500">Cargando…</p>
+        <p className="text-sm text-stone-500">Cargando…</p>
       ) : rows.length === 0 ? (
         <Empty>Todavía no participás en ningún acuerdo.</Empty>
       ) : (
@@ -48,10 +48,10 @@ function Acuerdos() {
               <Card className="transition hover:border-emerald-400">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="font-semibold text-slate-900">
+                    <p className="font-semibold text-stone-900">
                       {num(a.quantity)} {a.unit} · {a.product}
                     </p>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p className="mt-1 text-sm text-stone-500">
                       {a.buyer_name} ⇄ {a.supplier_name} · {usdc(a.total_amount)} · PNCT{" "}
                       {num(a.pnct_max_pct)}% · {fecha(a.created_at)}
                     </p>
