@@ -44,6 +44,8 @@ export function Providers({ children }: { children: ReactNode }) {
         defaultChain: "stellar",
         network: "testnet",
         appSalt: APP_SALT,
+        // OAuth returns to the site root, which is registered in the Cavos dashboard (Callback URLs).
+        redirectUri: typeof window !== "undefined" ? window.location.origin : undefined,
         socialRecovery: true,
         deviceApproval: "enclave",
       }}
