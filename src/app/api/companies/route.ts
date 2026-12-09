@@ -16,6 +16,10 @@ export const POST = handle(async (req: Request) => {
   const role = body.role;
   if (!["buyer", "supplier", "arbiter"].includes(role))
     throw new HttpError(400, "Rol inválido.");
+  // Una billetera no puede cambiar de rol una vez registrada (evita suplantaciones).
+  const prev = must(await db().from("companies").select("role").eq("wallet", wallet).maybeSingle()) as { role: string } | null;
+  if (prev && prev.role !== role)
+    throw new HttpError(409, "Esta billetera ya está registrada con otro rol. Usá otra billetera para este rol.");
   return must(
     await db()
       .from("companies")

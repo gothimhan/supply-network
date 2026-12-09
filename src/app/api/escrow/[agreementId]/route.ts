@@ -1,4 +1,5 @@
 import { db, handle, HttpError, must, optText, requireNumber, requireWallet } from "@/lib/db";
+import { checkTurn } from "@/lib/escrowRules";
 import {
   PLATFORM_FEE_PCT,
   STATUS_AFTER,
@@ -57,21 +58,13 @@ export const POST = handle(
     const wallet = requireWallet(b.wallet);
     const a = await load(agreementId);
 
-    const need = (role: "buyer" | "supplier" | "arbiter", status: string[]) => {
-      const w = { buyer: a.buyer_wallet, supplier: a.supplier_wallet, arbiter: a.arbiter_wallet }[role];
-      if (wallet !== w)
-        throw new HttpError(403, `Esta acción la firma ${{ buyer: "el comprador", supplier: "el proveedor", arbiter: "el árbitro" }[role]}.`);
-      if (!status.includes(a.status))
-        throw new HttpError(409, `No se puede hacer en el estado actual del acuerdo (${a.status}).`);
-      if (action !== "deploy" && !a.escrow_contract_id)
-        throw new HttpError(409, "El escrow todavía no fue creado.");
-    };
+    // Rol y estado: mismas reglas que se vuelven a verificar al recibir la confirmación.
+    checkTurn(a, action, wallet);
     const contractId = a.escrow_contract_id;
     let res: { unsignedTransaction?: string };
 
     switch (action) {
       case "deploy": {
-        need("buyer", ["accepted"]);
         const platform = process.env.NEXT_PUBLIC_PLATFORM_ADDRESS;
         if (!platform) throw new HttpError(500, "Falta NEXT_PUBLIC_PLATFORM_ADDRESS.");
         res = await twPost("/deployer/single-release", {
@@ -98,7 +91,6 @@ export const POST = handle(
         break;
       }
       case "fund":
-        need("buyer", ["escrow_created"]);
         res = await twPost("/escrow/single-release/fund-escrow", {
           contractId,
           signer: wallet,
@@ -106,7 +98,6 @@ export const POST = handle(
         });
         break;
       case "deliver":
-        need("supplier", ["funded"]);
         res = await twPost("/escrow/single-release/change-milestone-status", {
           contractId,
           milestoneIndex: "0",
@@ -116,11 +107,10 @@ export const POST = handle(
         });
         break;
       case "approve": {
-        need("buyer", ["delivered"]);
         const insp = await lastInspection(a.id);
-        if (!insp) throw new HttpError(409, "Primero registrá la inspección de calidad.");
+        if (!insp) throw new HttpError(409, "Primero registrá el control de calidad.");
         if (!insp.within_pnct)
-          throw new HttpError(409, "La inspección supera el PNCT: corresponde abrir una disputa, no aprobar.");
+          throw new HttpError(409, "El control supera la tolerancia de defectos: corresponde enviarlo al árbitro, no aprobar.");
         res = await twPost("/escrow/single-release/approve-milestone", {
           contractId,
           milestoneIndex: "0",
@@ -129,24 +119,18 @@ export const POST = handle(
         break;
       }
       case "release":
-        need("buyer", ["approved"]);
         res = await twPost("/escrow/single-release/release-funds", {
           contractId,
           releaseSigner: wallet,
         });
         break;
       case "dispute":
-        if (wallet !== a.buyer_wallet && wallet !== a.supplier_wallet)
-          throw new HttpError(403, "Solo comprador o proveedor pueden abrir una disputa.");
-        if (!["funded", "delivered"].includes(a.status))
-          throw new HttpError(409, "Solo se puede disputar con fondos depositados y antes de aprobar.");
         res = await twPost("/escrow/single-release/dispute-escrow", { contractId, signer: wallet });
         break;
       case "resolve": {
-        need("arbiter", ["disputed"]);
-        const toSupplier = requireNumber(b.to_supplier, "Monto para el proveedor", { min: 0 });
+        const toSupplier = Math.round(requireNumber(b.to_supplier, "Monto para el proveedor", { min: 0 }) * 1e7) / 1e7;
         const total = Number(a.total_amount);
-        if (toSupplier > total) throw new HttpError(400, "El monto supera el total del escrow.");
+        if (toSupplier > total) throw new HttpError(400, "El monto supera el total del pago.");
         const toBuyer = Math.round((total - toSupplier) * 1e7) / 1e7;
         const distributions = [
           { address: a.supplier_wallet, amount: toSupplier },
@@ -161,7 +145,7 @@ export const POST = handle(
       }
     }
     if (!res.unsignedTransaction)
-      throw new HttpError(502, "Trustless Work no devolvió la transacción para firmar.");
+      throw new HttpError(502, "El servicio de pagos no respondió. Probá de nuevo en unos segundos.");
     return { unsignedTransaction: res.unsignedTransaction, nextStatus: STATUS_AFTER[action] };
   },
 );

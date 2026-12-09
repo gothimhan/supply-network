@@ -53,7 +53,7 @@ export const POST = handle(
     ) as { role: string } | null;
     if (arb?.role !== "arbiter") throw new HttpError(400, "El árbitro elegido no es válido.");
     if (arbiter === buyer || arbiter === offer.supplier_wallet)
-      throw new HttpError(400, "El árbitro debe ser una wallet independiente de las partes.");
+      throw new HttpError(400, "El árbitro debe ser una empresa distinta del comprador y del proveedor.");
 
     // Condiciones pactadas: esto es lo que se "firma" con la huella digital.
     const terms = {
@@ -79,6 +79,12 @@ export const POST = handle(
         "Se aprueba y libera el pago si el % de unidades no conformes en la inspección es menor o igual al PNCT. Si lo supera, se abre disputa y el árbitro decide el reparto.",
     };
     const terms_hash = sha256Hex(terms);
+
+    // Reserva atómica: solo un pedido puede pasar la solicitud de "abierta" a "adjudicada".
+    const claimed = must(
+      await db().from("requests").update({ status: "awarded" }).eq("id", request.id).eq("status", "open").select("id"),
+    ) as unknown[];
+    if (!claimed.length) throw new HttpError(409, "Esta solicitud ya tiene un acuerdo.");
 
     const agreement = must(
       await db()
@@ -114,7 +120,6 @@ export const POST = handle(
         .eq("request_id", request.id)
         .neq("id", offer.id),
     );
-    must(await db().from("requests").update({ status: "awarded" }).eq("id", request.id));
     return agreement;
   },
 );
