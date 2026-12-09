@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { EscrowPanel, type Inspection, type Tx } from "@/components/EscrowPanel";
 import { RequireProfile } from "@/components/RequireProfile";
 import { useWallet } from "@/components/WalletProvider";
 import { Badge, Card, ErrorBox, PageTitle, Row } from "@/components/ui";
 import { api, fecha, num, usdc, type AgreementRow } from "@/lib/api";
-import { expertTx, shortAddress } from "@/lib/stellar";
+import { shortAddress } from "@/lib/stellar";
 
-type Tx = { id: string; kind: string; tx_hash: string; created_at: string };
-type Detail = { agreement: AgreementRow; inspections: unknown[]; txs: Tx[] };
+type Detail = { agreement: AgreementRow; inspections: Inspection[]; txs: Tx[] };
 
 export default function AcuerdoPage() {
   return (
@@ -34,6 +34,14 @@ function Acuerdo() {
     return () => {
       cancelled = true;
     };
+  }, [id, address]);
+
+  const load = useCallback(async () => {
+    try {
+      setD(await api<Detail>(`/api/agreements/${id}?wallet=${address}`));
+    } catch (e) {
+      setErr((e as Error).message);
+    }
   }, [id, address]);
 
   if (!d)
@@ -94,26 +102,7 @@ function Acuerdo() {
         </Card>
       </div>
 
-      <Card className="mt-6">
-        <h2 className="font-semibold text-slate-900">Pago protegido (escrow en Stellar)</h2>
-        <p className="mt-2 text-sm text-slate-500">
-          Próxima etapa: el comprador crea el escrow en Trustless Work y deposita{" "}
-          {usdc(a.total_amount)}. El pago se libera cuando la inspección cumple el PNCT.
-        </p>
-        {d.txs.length > 0 && (
-          <ul className="mt-4 space-y-1 text-sm">
-            {d.txs.map((t) => (
-              <li key={t.id}>
-                {t.kind}:{" "}
-                <a href={expertTx(t.tx_hash)} target="_blank" rel="noreferrer"
-                  className="font-mono text-emerald-700 hover:underline">
-                  {t.tx_hash.slice(0, 12)}… ↗
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <EscrowPanel a={a} inspections={d.inspections} txs={d.txs} reload={load} />
     </main>
   );
 }
