@@ -46,8 +46,8 @@ async function lastInspection(agreementId: string) {
 }
 
 /**
- * Paso 1 (BUILD): arma la transacción sin firmar para una acción del escrow.
- * Quién puede hacer qué, y con qué montos, lo decide el servidor a partir del acuerdo.
+ * Step 1 (BUILD): builds the unsigned transaction for an escrow action.
+ * Who may do what, and with which amounts, is decided by the server from the agreement.
  */
 export const POST = handle(
   async (req: Request, ctx: { params: Promise<{ agreementId: string }> }) => {
@@ -58,7 +58,7 @@ export const POST = handle(
     const wallet = requireWallet(b.wallet);
     const a = await load(agreementId);
 
-    // Rol y estado: mismas reglas que se vuelven a verificar al recibir la confirmación.
+    // Role and state: the same rules are checked again when the signed transaction comes back.
     checkTurn(a, action, wallet);
     const contractId = a.escrow_contract_id;
     let res: { unsignedTransaction?: string };

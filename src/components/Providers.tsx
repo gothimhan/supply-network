@@ -4,9 +4,9 @@ import type { ReactNode } from "react";
 import { CavosProvider, useCavos } from "@cavos/kit/react";
 import { WalletProvider } from "./WalletProvider";
 
-// Billetera embebida de Cavos (https://docs.cavos.xyz): el usuario entra con email o Google
-// y obtiene una cuenta de Stellar sin instalar nada. Las claves viven en el "vault" de Cavos,
-// nunca en esta página. El App ID es público por diseño.
+// Cavos embedded wallet (https://docs.cavos.xyz): the user signs in with email or Google
+// and gets a Stellar account without installing anything. Keys live in Cavos' vault,
+// never in this page. The App ID is public by design.
 const APP_ID = process.env.NEXT_PUBLIC_CAVOS_APP_ID;
 const APP_SALT = process.env.NEXT_PUBLIC_CAVOS_APP_SALT || "supply-network";
 

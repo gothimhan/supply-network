@@ -9,7 +9,7 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
   );
 }
 
-/** Contenedor estándar de cada pantalla interna. */
+/** Standard container for every inner screen. */
 export function Page({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
     <main className={`mx-auto w-full ${wide ? "max-w-6xl" : "max-w-5xl"} flex-1 animate-rise px-5 py-8 md:px-10 md:py-10`}>
@@ -156,7 +156,7 @@ export function Row({ label, children }: { label: string; children: ReactNode })
   );
 }
 
-/** Indicador numérico grande. */
+/** Large numeric indicator. */
 export function Stat({
   label,
   value,

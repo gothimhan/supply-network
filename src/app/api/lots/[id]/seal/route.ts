@@ -6,10 +6,10 @@ import { horizon, NETWORK_PASSPHRASE } from "@/lib/stellar";
 type Ctx = { params: Promise<{ id: string }> };
 
 /**
- * Sello del lote en Stellar.
- * Una transacción mínima (pago de 0,0000001 XLM a sí mismo) firmada por el comprador,
- * con la huella SHA-256 del pasaporte en el memo. Queda registrada en la blockchain
- * con fecha y firmante: cualquiera puede comprobar que el pasaporte no fue alterado.
+ * Lot seal on Stellar.
+ * A minimal transaction (0.0000001 XLM payment to self) signed by the buyer,
+ * with the passport's SHA-256 hash in the memo. It is recorded on-chain
+ * with date and signer: anyone can check the passport was not altered.
  */
 export const POST = handle(async (req: Request, ctx: Ctx) => {
   const { id } = await ctx.params;
@@ -19,7 +19,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   if (lot.buyer_wallet !== wallet) throw new HttpError(403, "Este lote pertenece a otra empresa.");
   const hash = passportHash(await buildPassport(lot, movements));
 
-  // Paso 1: armar la transacción sin firmar.
+  // Step 1: build the unsigned transaction.
   if (!b.signedXdr) {
     const account = await horizon.loadAccount(wallet);
     const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
@@ -30,7 +30,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
     return { unsignedTransaction: tx.toXDR(), hash };
   }
 
-  // Paso 2: verificar que lo firmado sea el sello de ESTE pasaporte y enviarlo a Stellar.
+  // Step 2: verify the signed transaction seals THIS passport, then send it to Stellar.
   const tx = TransactionBuilder.fromXDR(String(b.signedXdr), NETWORK_PASSPHRASE);
   if ("innerTransaction" in tx) throw new HttpError(400, "Transacción no válida para sellar.");
   const memoHex = tx.memo.type === "hash" && tx.memo.value ? Buffer.from(tx.memo.value as Buffer).toString("hex") : "";

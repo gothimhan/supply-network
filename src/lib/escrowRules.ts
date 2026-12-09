@@ -1,5 +1,5 @@
-// Reglas de quién puede hacer qué en el pago en garantía, y en qué estado.
-// Se usan al ARMAR la transacción y otra vez al RECIBIRLA firmada.
+// Rules for who may do what in the escrow, and in which state.
+// Applied when BUILDING the transaction and again when RECEIVING it signed.
 import { Address, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { HttpError } from "./db";
 import { NETWORK_PASSPHRASE } from "./stellar";
@@ -26,7 +26,7 @@ const RULES: Record<EscrowAction, { who: ("buyer" | "supplier" | "arbiter")[]; f
 };
 const WHO_LABEL = { buyer: "el comprador", supplier: "el proveedor", arbiter: "el árbitro" };
 
-/** Lanza un error claro si esta wallet no puede hacer esta acción ahora. */
+/** Throws a clear error if this wallet cannot perform this action now. */
 export function checkTurn(a: AgreementForEscrow, action: EscrowAction, wallet: string) {
   const rule = RULES[action];
   const roleOf = { buyer: a.buyer_wallet, supplier: a.supplier_wallet, arbiter: a.arbiter_wallet };
@@ -39,8 +39,8 @@ export function checkTurn(a: AgreementForEscrow, action: EscrowAction, wallet: s
 }
 
 /**
- * Verifica que la transacción firmada sea una llamada al contrato de ESTE acuerdo,
- * hecha por la wallet que corresponde (no un pago cualquiera reenviado).
+ * Checks that the signed transaction is a call to THIS agreement's contract,
+ * made by the expected wallet (not some other transaction replayed).
  */
 export function checkSignedTx(signedXdr: string, wallet: string, action: EscrowAction, contractId: string | null) {
   let tx: ReturnType<typeof TransactionBuilder.fromXDR>;
@@ -49,7 +49,7 @@ export function checkSignedTx(signedXdr: string, wallet: string, action: EscrowA
   } catch {
     throw new HttpError(400, "La confirmación recibida no es válida.");
   }
-  // Billeteras embebidas pueden patrocinar la comisión de red (fee bump): se valida la transacción interna.
+  // Embedded wallets may sponsor the network fee (fee bump): validate the inner transaction.
   if ("innerTransaction" in tx) tx = tx.innerTransaction;
   if (tx.source !== wallet) throw new HttpError(403, "La confirmación no corresponde a tu billetera.");
   if (tx.operations.length !== 1 || tx.operations[0].type !== "invokeHostFunction")
@@ -77,7 +77,7 @@ export async function readEscrow(contractId: string): Promise<EscrowOnChain> {
   return list[0];
 }
 
-/** Después de crear: el contrato tiene que tener exactamente los roles y el monto del acuerdo. */
+/** After deployment: the contract must have exactly the agreement's roles and amount. */
 export async function checkDeployedEscrow(contractId: string, a: AgreementForEscrow) {
   const e = await readEscrow(contractId);
   const r = e.roles ?? {};

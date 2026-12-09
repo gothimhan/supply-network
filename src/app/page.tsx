@@ -27,7 +27,7 @@ export default function Home() {
   return <Dashboard role={profile.role} company={profile.company} />;
 }
 
-/* ───────────────────────── Presentación ───────────────────────── */
+/* ───────────────────────── Landing ───────────────────────── */
 
 const HOW = [
   { icon: FileSignature, title: "Acuerdan.", text: "Precio, cantidad y cuántos defectos se toleran. El acuerdo queda sellado contra cambios." },
@@ -150,7 +150,7 @@ function Landing() {
   );
 }
 
-/* ───────────────────────── Alta de empresa ───────────────────────── */
+/* ───────────────────────── Company onboarding ───────────────────────── */
 
 function Onboarding() {
   const { embeddedEmail, disconnect } = useWallet();
@@ -175,7 +175,7 @@ function Onboarding() {
   );
 }
 
-/* ───────────────────────── Panel ───────────────────────── */
+/* ───────────────────────── Dashboard ───────────────────────── */
 
 const TURN: Record<string, { role: Role; task: string }> = {
   accepted: { role: "buyer", task: "Preparar el pago en garantía" },

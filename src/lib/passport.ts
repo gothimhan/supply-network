@@ -1,4 +1,4 @@
-// Pasaporte digital del lote: la versión PÚBLICA (sin precios ni datos comerciales).
+// Digital lot passport: the PUBLIC version (no prices or commercial data).
 import { companyNames, db, HttpError, must } from "./db";
 import { sha256Hex } from "./terms";
 
@@ -38,7 +38,7 @@ export async function loadLot(where: { id?: string; code?: string }) {
   return { lot, movements };
 }
 
-/** Datos públicos y verificables del lote. Lo que se sella en Stellar es la huella de este objeto. */
+/** Public, verifiable lot data. The hash of this object is what gets sealed on Stellar. */
 export async function buildPassport(lot: Lot, movements: Movement[]) {
   const [agreement, inspection, txs, names] = await Promise.all([
     db().from("agreements").select("pnct_max_pct,escrow_contract_id,status").eq("id", lot.agreement_id).single(),
@@ -77,7 +77,7 @@ export async function buildPassport(lot: Lot, movements: Movement[]) {
       : null,
     origin: {
       escrow_contract_id: ag.escrow_contract_id,
-      settlement: ag.status, // released (pago normal) o resolved (disputa resuelta)
+      settlement: ag.status, // released (normal payment) or resolved (dispute settled)
       transactions: (must(txs) as { kind: string; tx_hash: string }[]).map((t) => ({ kind: t.kind, tx_hash: t.tx_hash })),
     },
     accepted_qty: Number(lot.accepted_qty),
@@ -89,7 +89,7 @@ export async function buildPassport(lot: Lot, movements: Movement[]) {
 
 export const passportHash = (p: unknown) => sha256Hex(p);
 
-/** Código público corto y legible, ej. SN-7K2Q9X. */
+/** Short, readable public code, e.g. SN-7K2Q9X. */
 export function newLotCode() {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let s = "";

@@ -1,8 +1,8 @@
 /**
- * Logo de Supply Network.
- * Monograma: dos barras inclinadas que forman una "S" de flujo
- * (la mercadería que va y el pago que vuelve) y un punto cobalto:
- * el momento en que la calidad se verifica y el pago se libera.
+ * Supply Network logo.
+ * Monogram: two slanted bars forming a flowing "S"
+ * (goods going one way, payment coming back) and a cobalt dot:
+ * the moment quality is verified and payment is released.
  */
 export function LogoMark({ className = "h-7 w-7", light = false }: { className?: string; light?: boolean }) {
   const fg = light ? "#ffffff" : "#0a0a0f";

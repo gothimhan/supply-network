@@ -1,4 +1,4 @@
-// Llamadas del navegador a la API propia de la app.
+// Browser calls to the app's own API.
 export async function api<T = unknown>(
   path: string,
   init?: { method?: string; body?: unknown },

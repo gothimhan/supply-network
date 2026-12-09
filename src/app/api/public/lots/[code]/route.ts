@@ -1,7 +1,7 @@
 import { db, handle, must } from "@/lib/db";
 import { buildPassport, loadLot, passportHash } from "@/lib/passport";
 
-// Pasaporte PÚBLICO del lote (lo que abre el QR). Sin precios ni datos comerciales.
+// PUBLIC lot passport (what the QR opens). No prices or commercial data.
 export const GET = handle(async (_req: Request, ctx: { params: Promise<{ code: string }> }) => {
   const { code } = await ctx.params;
   const { lot, movements } = await loadLot({ code: code.toUpperCase() });

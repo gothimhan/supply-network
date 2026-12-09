@@ -1,7 +1,7 @@
 import { db, handle, HttpError, must, optText, requireNumber, requireWallet } from "@/lib/db";
 
-// El comprador registra la inspección de calidad de la mercadería recibida.
-// El servidor calcula el % no conforme y lo compara con el PNCT pactado.
+// The buyer records the quality inspection of the received goods.
+// The server computes the non-conforming % and compares it with the agreed PNCT (tolerance).
 export const POST = handle(
   async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
     const { id } = await ctx.params;

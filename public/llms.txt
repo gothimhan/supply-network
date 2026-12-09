@@ -1,0 +1,34 @@
+# Supply Network
+
+> Quality-gated escrow for B2B procurement on Stellar. A buyer locks USDC in a Trustless Work escrow; the payment is released to the supplier only when the received goods pass an agreed tolerance of non-conforming units. If they do not, a neutral arbiter splits the funds. Accepted goods enter inventory as a lot with a public, tamper-evident passport (QR) whose hash is sealed on Stellar. Built for the Pura Vida Hackathon 2026, Trustless Work track, Genesis category. Runs on Stellar Testnet.
+
+Key facts:
+- Live app: https://supply-network-liard.vercel.app (UI in Spanish; first market is Costa Rica and Latin America)
+- Problem: in SME procurement one side always carries the risk — the buyer prepays without a quality guarantee, or the supplier delivers without a payment guarantee — and quality acceptance leaves no verifiable record.
+- Solution: the purchase agreement (including the tolerated defect percentage) is hashed; payment sits in a non-custodial escrow; the inspection result decides release or dispute; the lot gets a public passport.
+- Stellar usage: Trustless Work single-release escrow (Soroban), USDC payments, memo-hash seal of each lot passport, every step linked to stellar.expert.
+- No custom smart contracts: uses Trustless Work's audited escrow contracts.
+- Escrow roles: approver and releaseSigner = buyer; serviceProvider and receiver = supplier; disputeResolver = arbiter; platformAddress = Supply Network (1 % fee).
+- Wallets: Freighter (extension) or Cavos embedded wallet (email / Google login).
+- Security: server builds transactions, user signs, server re-validates signer, contract and state before submitting; amounts and roles come from the server; deployed escrow roles are verified on-chain; state transitions are atomic.
+- Status: full flow verified end-to-end on Testnet, including dispute resolution and blocked forged-transaction attempts.
+- Known limitation: non-monetary actions are not yet behind signed sessions (planned: SEP-10 / SEP-53).
+
+## Docs
+- [README](README.md): overview, why it is needed, architecture, Testnet transaction proofs, run instructions
+- [Judge's map](docs/JUDGING.md): each evaluation criterion mapped to evidence and file paths
+- [Scope of Work context](docs/sow-context.md): roadmap, phases, business model, risks
+- [Agent guide](AGENTS.md): how to work in this repository
+
+## Code
+- [Escrow rules and signed-transaction validation](src/lib/escrowRules.ts)
+- [Trustless Work client](src/lib/trustless.ts)
+- [Build escrow transaction](src/app/api/escrow/[agreementId]/route.ts)
+- [Submit signed transaction](src/app/api/escrow/[agreementId]/submit/route.ts)
+- [Quality inspection](src/app/api/agreements/[id]/inspection/route.ts)
+- [Lot passport and hash](src/lib/passport.ts)
+- [Lot seal on Stellar](src/app/api/lots/[id]/seal/route.ts)
+- [Database schema](supabase/schema.sql)
+
+## Optional
+- [Spanish README](docs/README.es.md)

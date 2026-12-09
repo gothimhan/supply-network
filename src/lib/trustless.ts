@@ -1,12 +1,12 @@
-// Integración con la API REST de Trustless Work (versión 1, Testnet).
-// Documentación: https://docs.trustlesswork.com/trustless-work/api-rest
-// Solo servidor: la API key nunca llega al navegador.
+// Trustless Work REST API integration (v1, Testnet).
+// Docs: https://docs.trustlesswork.com/trustless-work/api-rest
+// Server-only: the API key never reaches the browser.
 import { HttpError } from "./db";
 import { USDC_ISSUER } from "./stellar";
 
 const BASE = process.env.TRUSTLESS_WORK_API_URL || "https://dev.api.trustlesswork.com";
 
-/** Comisión de la plataforma Supply Network sobre cada operación (en %). */
+/** Supply Network platform fee on each operation (in %). */
 export const PLATFORM_FEE_PCT = 1;
 
 export async function twPost<T = Record<string, unknown>>(
@@ -41,7 +41,7 @@ export async function twGet<T = unknown>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** Trustline de USDC (Circle, Testnet) tal como la espera la API v1. */
+/** USDC trustline (Circle, Testnet) in the shape API v1 expects. */
 export const USDC_TRUSTLINE = { address: USDC_ISSUER, symbol: "USDC" };
 
 export type EscrowAction =
@@ -53,7 +53,7 @@ export type EscrowAction =
   | "dispute"
   | "resolve";
 
-/** Estado del acuerdo después de cada acción confirmada en la red. */
+/** Agreement status after each action confirmed on-chain. */
 export const STATUS_AFTER: Record<EscrowAction, string> = {
   deploy: "escrow_created",
   fund: "funded",

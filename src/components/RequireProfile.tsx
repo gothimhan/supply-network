@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useWallet, type Role } from "./WalletProvider";
 
-/** Muestra el contenido solo si hay wallet conectada y perfil guardado. */
+/** Renders children only when a wallet is connected and a profile is saved. */
 export function RequireProfile({
   roles,
   children,

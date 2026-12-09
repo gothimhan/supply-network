@@ -10,8 +10,8 @@ type Agreement = {
   [k: string]: unknown;
 };
 
-// Detalle del acuerdo, con inspecciones y transacciones on-chain.
-// Solo lo ven las partes (comprador, proveedor, árbitro).
+// Agreement detail, with inspections and on-chain transactions.
+// Visible only to the parties (buyer, supplier, arbiter).
 export const GET = handle(
   async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
     const { id } = await ctx.params;
@@ -37,7 +37,7 @@ export const GET = handle(
         buyer_name: names[a.buyer_wallet] ?? "",
         supplier_name: names[a.supplier_wallet] ?? "",
         arbiter_name: a.arbiter_wallet ? (names[a.arbiter_wallet] ?? "") : "",
-        // Verificación de integridad: se recalcula la huella de las condiciones guardadas.
+        // Integrity check: recompute the hash of the stored terms.
         terms_hash_valid: sha256Hex(a.terms_json) === a.terms_hash,
       },
       inspections: must(inspections),

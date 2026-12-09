@@ -29,7 +29,7 @@ export const ROLE_LABEL: Record<Role, string> = {
 
 type Profile = { role: Role; company: string };
 
-/** Billetera embebida (Cavos): la expone CavosBridge cuando hay App ID configurado. */
+/** Embedded wallet (Cavos): exposed by CavosBridge when an App ID is configured. */
 export type EmbeddedWallet = {
   ready: boolean;
   loading: boolean;
@@ -72,7 +72,7 @@ async function syncCompany(wallet: string, p: Profile, strict = false) {
 const PROFILE_KEY = (a: string) => `sn.profile.${a}`;
 const MODE_KEY = "sn.mode";
 
-/** Mensajes de las billeteras, en lenguaje simple. */
+/** Wallet messages in plain language. */
 function friendly(msg: string | undefined, fallback: string) {
   if (!msg) return fallback;
   if (/reject|declin|denied|cancel/i.test(msg)) return "Cancelaste la confirmación en tu billetera.";
@@ -91,7 +91,7 @@ export function WalletProvider({ children, embedded = null }: { children: ReactN
   const address =
     mode === "embedded" ? (embedded?.ready ? embedded.address : null) : mode === "freighter" ? freighterAddress : null;
 
-  // Perfil de la empresa asociado a la dirección activa.
+  // Company profile linked to the active address.
   useEffect(() => {
     if (!address) return;
     const raw = localStorage.getItem(PROFILE_KEY(address));
@@ -105,7 +105,7 @@ export function WalletProvider({ children, embedded = null }: { children: ReactN
     setOnTestnet(!n.error && n.networkPassphrase === NETWORK_PASSPHRASE);
   }, []);
 
-  // Al cargar: recordar el modo elegido y reconectar sola si se puede.
+  // On load: remember the chosen mode and reconnect automatically when possible.
   useEffect(() => {
     const saved = localStorage.getItem(MODE_KEY) as WalletMode | null;
     (async () => {

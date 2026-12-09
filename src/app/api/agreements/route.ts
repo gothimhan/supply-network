@@ -2,7 +2,7 @@ import { companyNames, db, handle, must, requireWallet } from "@/lib/db";
 
 type Row = { buyer_wallet: string; supplier_wallet: string; [k: string]: unknown };
 
-// Acuerdos donde la wallet participa (como comprador, proveedor o árbitro).
+// Agreements where this wallet takes part (as buyer, supplier or arbiter).
 export const GET = handle(async (req: Request) => {
   const wallet = requireWallet(new URL(req.url).searchParams.get("wallet"));
   const rows = must(

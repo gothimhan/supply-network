@@ -18,7 +18,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        {/* La app es interactiva (billetera en el navegador): las rutas con parámetros se resuelven al pedirlas. */}
+        {/* The app is interactive (wallet in the browser): routes with params resolve at request time. */}
         <Suspense fallback={null}>
           <Providers>
             <AppShell>{children}</AppShell>

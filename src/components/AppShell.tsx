@@ -43,9 +43,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { address, profile, disconnect } = useWallet();
 
-  // Página pública del lote (QR): sin menú, sin wallet.
+  // Public lot page (QR): no menu, no wallet.
   if (path.startsWith("/lote")) return <>{children}</>;
-  // Sin sesión o sin perfil: pantalla completa (landing / onboarding).
+  // No session or no profile: full screen (landing / onboarding).
   if (!address || !profile) return <>{children}</>;
 
   const items = NAV[profile.role];
@@ -53,7 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen">
-      {/* Barra lateral (escritorio) */}
+      {/* Sidebar (desktop) */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-ink-950 px-4 py-6 text-white md:flex">
         <Link href="/" className="px-2"><Logo light /></Link>
         <nav className="mt-10 space-y-1">
@@ -84,7 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Barra superior (celular) */}
+        {/* Top bar (mobile) */}
         <header className="sticky top-0 z-10 bg-ink-950 text-white md:hidden">
           <div className="flex items-center justify-between px-4 py-3">
             <Logo light />

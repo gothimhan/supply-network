@@ -1,4 +1,4 @@
-// Solo servidor: usa la service_role key, que nunca llega al navegador.
+// Server-only: uses the service_role key, which never reaches the browser.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 let client: SupabaseClient | null = null;
@@ -25,7 +25,7 @@ export function db(): SupabaseClient {
   return client;
 }
 
-/** Envuelve un handler y convierte errores en respuestas JSON legibles. */
+/** Wraps a handler and turns errors into readable JSON responses. */
 export function handle<A extends unknown[]>(
   fn: (...args: A) => Promise<unknown>,
 ) {
@@ -43,7 +43,7 @@ export function handle<A extends unknown[]>(
   };
 }
 
-/** Lanza un error si la consulta de Supabase falló; si no, devuelve los datos. */
+/** Throws if the Supabase query failed; otherwise returns the data. */
 export function must<T>(res: { data: T | null; error: { message: string } | null }): T {
   if (res.error) throw new HttpError(500, res.error.message);
   return res.data as T;
@@ -84,7 +84,7 @@ export function requireNumber(
   return n;
 }
 
-/** Mapa wallet -> nombre de empresa, para mostrar nombres en vez de direcciones. */
+/** Wallet -> company name map, to show names instead of addresses. */
 export async function companyNames(wallets: string[]) {
   const unique = [...new Set(wallets.filter(Boolean))];
   if (!unique.length) return {} as Record<string, string>;

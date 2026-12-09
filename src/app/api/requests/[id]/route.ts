@@ -2,8 +2,8 @@ import { companyNames, db, handle, HttpError, must } from "@/lib/db";
 
 type Offer = { supplier_wallet: string; [k: string]: unknown };
 
-// Detalle de una solicitud. El comprador ve todas las ofertas;
-// un proveedor solo ve la suya (las ofertas de otros son confidenciales).
+// Request detail. The buyer sees every offer;
+// a supplier only sees their own (other offers are confidential).
 export const GET = handle(
   async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
     const { id } = await ctx.params;

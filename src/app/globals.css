@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
-/* Identidad visual de Supply Network
-   Monocromo de alto contraste + un solo acento (cobalto eléctrico).
-   - ink: negro tinta (textos, superficies oscuras)
-   - accent: cobalto (acción principal, marca)
-   - accent-soft: cobalto claro para usar SOBRE fondos oscuros
-   - canvas: gris casi blanco para el fondo de la app
-   Verde / rojo / ámbar quedan reservados para estados (éxito, alerta, pendiente). */
+/* Supply Network visual identity
+   High-contrast monochrome + a single accent (electric cobalt).
+   - ink: ink black (text, dark surfaces)
+   - accent: cobalt (primary action, brand)
+   - accent-soft: light cobalt for use ON dark backgrounds
+   - canvas: near-white grey for the app background
+   Green / red / amber are reserved for states (success, alert, pending). */
 @theme inline {
   --color-ink-950: #0a0a0f;
   --color-ink-900: #121218;
@@ -44,7 +44,7 @@ h1, h2, h3 {
 }
 .animate-rise { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 
-/* Retícula fina, como fondo decorativo de secciones oscuras */
+/* Fine grid, decorative background for dark sections */
 .bg-grid {
   background-image:
     linear-gradient(to right, rgb(255 255 255 / 0.06) 1px, transparent 1px),

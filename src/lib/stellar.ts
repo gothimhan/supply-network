@@ -11,7 +11,7 @@ export const HORIZON_URL =
   process.env.NEXT_PUBLIC_HORIZON_URL ?? "https://horizon-testnet.stellar.org";
 export const NETWORK_PASSPHRASE = Networks.TESTNET;
 
-// USDC de Circle en Stellar Testnet (verificado en Horizon: home_domain centre.io).
+// Circle USDC on Stellar Testnet (verified on Horizon: home_domain centre.io).
 export const USDC_ISSUER =
   process.env.NEXT_PUBLIC_USDC_ISSUER ||
   "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
@@ -27,7 +27,7 @@ export const expertAccount = (address: string) =>
 export type Balances = {
   exists: boolean;
   xlm: string;
-  usdc: string | null; // null = sin trustline USDC
+  usdc: string | null; // null = no USDC trustline
 };
 
 export async function getBalances(address: string): Promise<Balances> {
@@ -52,7 +52,7 @@ export async function getBalances(address: string): Promise<Balances> {
   }
 }
 
-/** Fondea una cuenta de Testnet con XLM de prueba (Friendbot). */
+/** Funds a Testnet account with test XLM (Friendbot). */
 export async function fundWithFriendbot(address: string) {
   const res = await fetch(
     `https://friendbot.stellar.org?addr=${encodeURIComponent(address)}`,
@@ -62,7 +62,7 @@ export async function fundWithFriendbot(address: string) {
   return data.hash;
 }
 
-/** Construye (sin firmar) la transacción que habilita USDC en la cuenta. */
+/** Builds the (unsigned) transaction that adds the USDC trustline. */
 export async function buildUsdcTrustlineTx(address: string): Promise<string> {
   const account = await horizon.loadAccount(address);
   const tx = new TransactionBuilder(account, {
@@ -75,7 +75,7 @@ export async function buildUsdcTrustlineTx(address: string): Promise<string> {
   return tx.toXDR();
 }
 
-/** Envía a la red una transacción ya firmada por la wallet. */
+/** Submits a wallet-signed transaction to the network. */
 export async function submitSignedXdr(signedXdr: string): Promise<string> {
   const tx = TransactionBuilder.fromXDR(signedXdr, NETWORK_PASSPHRASE);
   const res = await horizon.submitTransaction(tx);

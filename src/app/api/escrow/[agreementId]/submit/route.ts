@@ -5,8 +5,8 @@ import { NETWORK_PASSPHRASE } from "@/lib/stellar";
 import { STATUS_AFTER, twPost, type EscrowAction } from "@/lib/trustless";
 
 /**
- * Paso 3 (SUBMIT): recibe la transacción ya firmada por la billetera del usuario,
- * vuelve a validar rol, estado y contrato, la envía a Stellar y actualiza el acuerdo.
+ * Step 3 (SUBMIT): receives the transaction signed by the user's wallet,
+ * re-validates role, state and contract, sends it to Stellar and updates the agreement.
  */
 export const POST = handle(
   async (req: Request, ctx: { params: Promise<{ agreementId: string }> }) => {
@@ -42,7 +42,7 @@ export const POST = handle(
       await checkDeployedEscrow(contractId, a);
       update.escrow_contract_id = contractId;
     }
-    // Cambio de estado condicional: si otro pedido ya lo movió, no se pisa.
+    // Conditional state change: if another request already moved it, do not overwrite.
     const changed = must(
       await db().from("agreements").update(update).eq("id", agreementId).eq("status", a.status).select("id"),
     ) as unknown[];

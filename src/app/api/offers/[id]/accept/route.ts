@@ -25,8 +25,8 @@ type Req = {
   status: string;
 };
 
-// El comprador acepta una oferta: se formaliza el Acuerdo.
-// La oferta del proveedor ya es su aceptación de esas condiciones.
+// The buyer accepts an offer: the Agreement is created.
+// The supplier's offer already is their acceptance of those terms.
 export const POST = handle(
   async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
     const { id } = await ctx.params;
@@ -55,7 +55,7 @@ export const POST = handle(
     if (arbiter === buyer || arbiter === offer.supplier_wallet)
       throw new HttpError(400, "El árbitro debe ser una empresa distinta del comprador y del proveedor.");
 
-    // Condiciones pactadas: esto es lo que se "firma" con la huella digital.
+    // Agreed terms: this is what the hash "signs".
     const terms = {
       version: 1,
       request_id: request.id,
@@ -80,7 +80,7 @@ export const POST = handle(
     };
     const terms_hash = sha256Hex(terms);
 
-    // Reserva atómica: solo un pedido puede pasar la solicitud de "abierta" a "adjudicada".
+    // Atomic reservation: only one request can move the purchase request from "open" to "awarded".
     const claimed = must(
       await db().from("requests").update({ status: "awarded" }).eq("id", request.id).eq("status", "open").select("id"),
     ) as unknown[];

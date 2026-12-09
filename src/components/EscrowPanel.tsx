@@ -69,9 +69,9 @@ export function EscrowPanel({
   const disputed = a.status === "disputed" || a.status === "resolved";
   const stepIdx = STEPS.findIndex((s) => s.key === a.status);
 
-  /** Preparar → firmar con la wallet → registrar en Stellar. */
+  /** Build → sign with the wallet → submit to Stellar. */
   const run = async (action: string, label: string, extra: Record<string, unknown> = {}) => {
-    // Antes de mover dinero: mostrar monto y destino.
+    // Before moving money: show amount and recipient.
     const total = usdc(a.total_amount);
     const ask: Record<string, string> = {
       fund: `Vas a depositar ${total} en garantía.
@@ -142,7 +142,7 @@ Esta acción no se puede deshacer.`,
       </div>
 
       <div className="p-6">
-        {/* Línea de tiempo */}
+        {/* Timeline */}
         {!disputed ? (
           <ol className="grid grid-cols-6 gap-1">
             {STEPS.map((s, i) => {
@@ -169,7 +169,7 @@ Esta acción no se puede deshacer.`,
           </div>
         )}
 
-        {/* Acción que corresponde a quien está conectado */}
+        {/* Action for whoever is connected */}
         <div className="mt-6 rounded-2xl border border-zinc-200 bg-canvas p-5">
           <Action a={a} role={role} insp={insp} busy={busy} run={run} reload={reload} setErr={setErr} />
           {busy && (
@@ -186,7 +186,7 @@ Esta acción no se puede deshacer.`,
           <ErrorBox msg={err} />
         </div>
 
-        {/* Ingreso al inventario */}
+        {/* Add to inventory */}
         {["released", "resolved"].includes(a.status) && role === "buyer" && (
           <div className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl bg-ink-950 p-5 text-white">
             <Boxes className="h-8 w-8 text-accent-soft" />
@@ -415,7 +415,7 @@ function ResolveForm({ a, insp, busy, run }: {
   a: AgreementRow; insp?: Inspection; busy: string | null; run: ActionProps["run"];
 }) {
   const total = Number(a.total_amount);
-  // Sugerencia: pagar solo la proporción conforme.
+  // Suggestion: pay only the conforming share.
   const suggested = insp ? Math.round(total * (1 - Number(insp.nonconforming_pct) / 100) * 1e7) / 1e7 : total / 2;
   const [toSupplier, setToSupplier] = useState(String(suggested));
   const toBuyer = Math.max(0, Math.round((total - Number(toSupplier)) * 1e7) / 1e7);
@@ -439,7 +439,7 @@ function ResolveForm({ a, insp, busy, run }: {
   );
 }
 
-/** Traduce los errores técnicos más comunes de la red a lenguaje simple. */
+/** Translates the most common network errors into plain language (Spanish UI). */
 function plainError(msg: string) {
   if (/insufficient.?balance|underfunded|tx_insufficient_fee|op_underfunded/i.test(msg))
     return "No alcanza el saldo. Revisá en Inicio que tu cuenta tenga saldo para comisiones y los dólares necesarios.";

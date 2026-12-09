@@ -12,7 +12,7 @@ import {
 
 type Row = { buyer_wallet: string; [k: string]: unknown };
 
-// Comprador: sus solicitudes (?mine=WALLET). Proveedor: solicitudes abiertas.
+// Buyer: own requests (?mine=WALLET). Supplier: open requests.
 export const GET = handle(async (req: Request) => {
   const mine = new URL(req.url).searchParams.get("mine");
   let q = db()
@@ -25,7 +25,7 @@ export const GET = handle(async (req: Request) => {
   return rows.map((r) => ({ ...r, buyer_name: names[r.buyer_wallet] ?? "" }));
 });
 
-// El comprador publica una solicitud de abastecimiento.
+// The buyer publishes a purchase request.
 export const POST = handle(async (req: Request) => {
   const b = await req.json();
   const buyer_wallet = requireWallet(b.wallet);

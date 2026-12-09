@@ -8,7 +8,7 @@ import {
   requireWallet,
 } from "@/lib/db";
 
-// El proveedor presenta (o actualiza) su oferta para una solicitud abierta.
+// The supplier submits (or updates) an offer for an open request.
 export const POST = handle(
   async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
     const { id } = await ctx.params;
@@ -29,7 +29,7 @@ export const POST = handle(
       throw new HttpError(409, "La solicitud ya no recibe ofertas.");
 
     const unit_price = requireNumber(b.unit_price, "Precio unitario", { gt: 0 });
-    // El total se calcula en el servidor, nunca se toma del navegador.
+    // The total is computed on the server, never taken from the browser.
     const total_price = Math.round(unit_price * Number(request.quantity) * 1e7) / 1e7;
 
     return must(

@@ -1,7 +1,7 @@
 import { companyNames, db, handle, HttpError, must, requireWallet } from "@/lib/db";
 import { newLotCode, type Lot } from "@/lib/passport";
 
-// Inventario del comprador.
+// Buyer's inventory.
 export const GET = handle(async (req: Request) => {
   const wallet = requireWallet(new URL(req.url).searchParams.get("wallet"));
   const lots = must(
@@ -11,7 +11,7 @@ export const GET = handle(async (req: Request) => {
   return lots.map((l) => ({ ...l, supplier_name: names[l.supplier_wallet] ?? "" }));
 });
 
-// Incorpora al inventario el lote de un acuerdo ya liquidado (pago liberado o disputa resuelta).
+// Adds to inventory the lot of a settled agreement (payment released or dispute resolved).
 export const POST = handle(async (req: Request) => {
   const b = await req.json();
   const wallet = requireWallet(b.wallet);
@@ -38,7 +38,7 @@ export const POST = handle(async (req: Request) => {
       .limit(1)
       .maybeSingle(),
   ) as { received_qty: number; nonconforming_qty: number } | null;
-  // Cantidad aceptada = recibidas − no conformes (según la inspección).
+  // Accepted quantity = received − non-conforming (from the inspection).
   const accepted = insp
     ? Number(insp.received_qty) - Number(insp.nonconforming_qty)
     : Number(a.quantity);

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-/** JSON con claves ordenadas: el mismo contenido siempre produce el mismo texto. */
+/** JSON with sorted keys: the same content always produces the same text. */
 export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
   if (value && typeof value === "object") {
@@ -12,7 +12,7 @@ export function canonicalJson(value: unknown): string {
   return JSON.stringify(value);
 }
 
-/** Huella digital (SHA-256) de un objeto: si cambia un dato, cambia la huella. */
+/** SHA-256 hash of an object: change any field and the hash changes. */
 export function sha256Hex(value: unknown): string {
   return createHash("sha256").update(canonicalJson(value)).digest("hex");
 }
