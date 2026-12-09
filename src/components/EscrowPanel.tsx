@@ -71,6 +71,20 @@ export function EscrowPanel({
 
   /** Preparar → firmar con la wallet → registrar en Stellar. */
   const run = async (action: string, label: string, extra: Record<string, unknown> = {}) => {
+    // Antes de mover dinero: mostrar monto y destino.
+    const total = usdc(a.total_amount);
+    const ask: Record<string, string> = {
+      fund: `Vas a depositar ${total} en garantía.
+
+Queda retenido hasta que apruebes la calidad; ${a.supplier_name} no puede tocarlo antes.`,
+      release: `Vas a pagar ${total} a ${a.supplier_name} (menos 1 % de comisión de la plataforma).
+
+Esta acción no se puede deshacer.`,
+      resolve: `Vas a repartir el pago: ${usdc(Number(extra.to_supplier ?? 0))} para ${a.supplier_name} y el resto para ${a.buyer_name}.
+
+Esta acción no se puede deshacer.`,
+    };
+    if (ask[action] && !window.confirm(ask[action])) return;
     setErr(null);
     setBusy(label);
     setLastTx(null);
@@ -87,7 +101,7 @@ export function EscrowPanel({
       setLastTx(res.txHash);
       await reload();
     } catch (e) {
-      setErr((e as Error).message);
+      setErr(plainError((e as Error).message));
     } finally {
       setBusy(null);
     }
@@ -423,4 +437,17 @@ function ResolveForm({ a, insp, busy, run }: {
       </Button>
     </Step>
   );
+}
+
+/** Traduce los errores técnicos más comunes de la red a lenguaje simple. */
+function plainError(msg: string) {
+  if (/insufficient.?balance|underfunded|tx_insufficient_fee|op_underfunded/i.test(msg))
+    return "No alcanza el saldo. Revisá en Inicio que tu cuenta tenga saldo para comisiones y los dólares necesarios.";
+  if (/not.?found|no_account|op_no_source_account|account.*(does not exist|missing)/i.test(msg))
+    return "Tu cuenta todavía no está activada. Activala desde Inicio → Mi cuenta.";
+  if (/trustline|no_trust/i.test(msg))
+    return "Tu cuenta no tiene habilitados los dólares digitales. Habilitalos desde Inicio → Mi cuenta.";
+  if (/tx_too_late|expired|timeout/i.test(msg)) return "La confirmación tardó demasiado y venció. Volvé a intentarlo.";
+  if (/network|passphrase/i.test(msg)) return "Tu billetera está en otra red. Cambiala a modo de pruebas (Testnet).";
+  return msg;
 }
